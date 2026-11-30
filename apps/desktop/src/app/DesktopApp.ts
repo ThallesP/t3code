@@ -43,6 +43,10 @@ import * as DesktopSnapShot from "../snapShot/DesktopSnapShot.ts";
 import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import {
+  readLiveClientAssetsDir,
+  resolveActiveRuntimeOverride,
+} from "@t3tools/shared/runtimeOverride";
 import { msg } from "gt-i18n";
 import { m } from "../i18n/messages.ts";
 
@@ -207,12 +211,51 @@ const startLocalBackend = Effect.gen(function* () {
   yield* logBootstrapInfo("bootstrap start");
 
   const settings = yield* desktopSettings.get;
+  const hostEnv = yield* HostProcess.Environment;
+  const hostArgv = yield* HostProcess.Arguments;
+  if (!environment.isDevelopment) {
+    const overrideResolution = resolveActiveRuntimeOverride({
+      stateDir: environment.stateDir,
+      currentVersion: environment.appVersion,
+      env: hostEnv,
+      argv: hostArgv,
+    });
+    if (
+      overrideResolution.status === "override" &&
+      overrideResolution.override.entryPath !== undefined
+    ) {
+      yield* Ref.set(
+        state.activeRuntimeOverride,
+        Option.some({
+          buildId: overrideResolution.override.buildId,
+          clientAssetsDir: overrideResolution.override.clientAssetsDir,
+        }),
+      );
+    }
+  }
   const electronProtocol = yield* ElectronProtocol.ElectronProtocol;
   yield* electronProtocol.registerDesktopProtocol({
     scheme: ElectronProtocol.getDesktopScheme(environment.isDevelopment),
     ...(environment.isDevelopment
       ? { targetOrigin: Option.getOrThrow(environment.devServerUrl) }
-      : { assetDirectory: environment.clientAssetsDir }),
+      : {
+          // A client-only build shows on the next load; any other one waits for its backend.
+          assetDirectory: Ref.get(state.activeRuntimeOverride).pipe(
+            Effect.map(
+              (override) =>
+                readLiveClientAssetsDir({
+                  stateDir: environment.stateDir,
+                  currentVersion: environment.appVersion,
+                  env: hostEnv,
+                  argv: hostArgv,
+                }) ??
+                Option.match(override, {
+                  onNone: () => environment.clientAssetsDir,
+                  onSome: (active) => active.clientAssetsDir,
+                }),
+            ),
+          ),
+        }),
     clerkFrontendApiHostname: DesktopClerk.desktopClerkFrontendApiHostname,
   });
   yield* installDesktopIpcHandlers();

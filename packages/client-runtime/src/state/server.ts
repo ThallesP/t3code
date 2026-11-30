@@ -2118,6 +2118,35 @@ export function createServerEnvironmentAtoms<R, E>(
           JSON.stringify([environmentId, input.threadId, input.turnItemId]),
       },
     }),
+    modsStatus: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:status",
+      tag: WS_METHODS.modsStatus,
+    }),
+    modsOfferBuild: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:offer-build",
+      tag: WS_METHODS.modsOfferBuild,
+    }),
+    modsPackBuild: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:pack-build",
+      tag: WS_METHODS.modsPackBuild,
+    }),
+    modsRestart: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:restart",
+      tag: WS_METHODS.modsRestart,
+    }),
+    modsPrepareForUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:prepare-for-update",
+      tag: WS_METHODS.modsPrepareForUpdate,
+    }),
+    answerModApproval: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mod-approval:answer-request",
+      tag: WS_METHODS.modApprovalAnswerRequest,
+      concurrency: {
+        mode: "singleFlight",
+        key: ({ environmentId, input }) =>
+          JSON.stringify([environmentId, input.threadId, input.turnItemId]),
+      },
+    }),
     refreshUsageRates: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:refresh-usage-rates",
       tag: WS_METHODS.serverRefreshUsageRates,

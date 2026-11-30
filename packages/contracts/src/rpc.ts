@@ -476,6 +476,20 @@ import {
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
+  ModApprovalAnswerInput,
+  ModApprovalAnswerResult,
+  ModApprovalRequestError,
+} from "./modApproval.ts";
+import {
+  ModsOfferBuildInput,
+  ModsOfferBuildResult,
+  ModsPackBuildInput,
+  ModsPackBuildResult,
+  ModsPrepareForUpdateInput,
+  ModsRequestError,
+  ModsStatusResult,
+} from "./mods.ts";
+import {
   ProjectCloneActionInput,
   ProjectCloneActionResult,
   ProjectCloneListEvent,
@@ -680,6 +694,12 @@ export const WS_METHODS = {
   scheduledTasksRotateWebhookToken: "scheduledTasks.rotateWebhookToken",
   secretsAnswerRequest: "secrets.answerRequest",
   agentFeedbackAnswerRequest: "agentFeedback.answerRequest",
+  modApprovalAnswerRequest: "modApproval.answerRequest",
+  modsStatus: "mods.status",
+  modsOfferBuild: "mods.offerBuild",
+  modsPackBuild: "mods.packBuild",
+  modsRestart: "mods.restart",
+  modsPrepareForUpdate: "mods.prepareForUpdate",
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
@@ -2549,6 +2569,40 @@ const WsAgentFeedbackAnswerRequestRpc = Rpc.make(WS_METHODS.agentFeedbackAnswerR
   error: Schema.Union([AgentFeedbackRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsModApprovalAnswerRequestRpc = Rpc.make(WS_METHODS.modApprovalAnswerRequest, {
+  payload: ModApprovalAnswerInput,
+  success: ModApprovalAnswerResult,
+  error: Schema.Union([ModApprovalRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsModsStatusRpc = Rpc.make(WS_METHODS.modsStatus, {
+  payload: Schema.Struct({}),
+  success: ModsStatusResult,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsModsOfferBuildRpc = Rpc.make(WS_METHODS.modsOfferBuild, {
+  payload: ModsOfferBuildInput,
+  success: ModsOfferBuildResult,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsModsPackBuildRpc = Rpc.make(WS_METHODS.modsPackBuild, {
+  payload: ModsPackBuildInput,
+  success: ModsPackBuildResult,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsModsRestartRpc = Rpc.make(WS_METHODS.modsRestart, {
+  payload: Schema.Struct({}),
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
+const WsModsPrepareForUpdateRpc = Rpc.make(WS_METHODS.modsPrepareForUpdate, {
+  payload: ModsPrepareForUpdateInput,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
 const WsScheduledTasksListWebhookDeliveriesRpc = Rpc.make(
   WS_METHODS.scheduledTasksListWebhookDeliveries,
   {
@@ -2692,6 +2746,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsScheduledTasksRotateWebhookTokenRpc,
   WsSecretsAnswerRequestRpc,
   WsAgentFeedbackAnswerRequestRpc,
+  WsModApprovalAnswerRequestRpc,
+  WsModsStatusRpc,
+  WsModsOfferBuildRpc,
+  WsModsPackBuildRpc,
+  WsModsRestartRpc,
+  WsModsPrepareForUpdateRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
   WsServerReportClientActivityRpc,
