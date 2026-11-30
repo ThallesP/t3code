@@ -114,6 +114,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.modsOfferBuild]: AuthOrchestrationOperateScope,
   [WS_METHODS.modsPackBuild]: AuthOrchestrationOperateScope,
   [WS_METHODS.modsRestart]: AuthOrchestrationOperateScope,
+  [WS_METHODS.modsPrepareForUpdate]: AuthOrchestrationOperateScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 

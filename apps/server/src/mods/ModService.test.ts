@@ -5,6 +5,7 @@ import * as NetService from "@t3tools/shared/Net";
 import {
   modsPaths,
   readLiveClientAssetsDir,
+  readPreparedRuntimeOverride,
   readRuntimeOverridePointer,
   resolveActiveRuntimeOverride,
   writeRuntimeOverridePointer,
@@ -584,6 +585,53 @@ describe("ModService", () => {
           );
         }).pipe(Effect.provide(makeLayer("/tmp"))),
       ),
+  );
+
+  it.live("builds the applied mods for an update ahead of it, and the update starts on them", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const repoDir = yield* initTestRepo();
+        const modService = yield* ModService.ModService;
+        const { stateDir } = yield* ServerConfig.ServerConfig;
+
+        const { preview } = yield* proposeKeepSettled(repoDir);
+        yield* modService.activateBuild({
+          buildId: preview.buildId,
+          expectedArtifactSha256: preview.artifactSha256,
+        });
+        const running = readRuntimeOverridePointer(stateDir)!;
+
+        // The next version is released while this one runs.
+        yield* fs.writeFileString(path.join(repoDir, "next.ts"), "export const next = true;\n");
+        yield* runGit(repoDir, ["add", "next.ts"]);
+        yield* runGit(repoDir, ["commit", "-m", "next version"]);
+        yield* runGit(repoDir, ["tag", "v9.9.9"]);
+        const ahead = { version: "9.9.9", sourceDir: repoDir, builder: fakeBuilder };
+        yield* modService.prepareForUpdate(ahead);
+
+        assert.equal(readRuntimeOverridePointer(stateDir)?.buildId, running.buildId);
+        const prepared = readPreparedRuntimeOverride(stateDir)!;
+        assert.equal(prepared.replacesBuildId, running.buildId);
+        assert.equal(prepared.pointer.baseVersion, "9.9.9");
+        // Asking again keeps the build that is already there.
+        yield* modService.prepareForUpdate(ahead);
+        assert.equal(
+          readPreparedRuntimeOverride(stateDir)?.pointer.buildId,
+          prepared.pointer.buildId,
+        );
+
+        const updated = resolveActiveRuntimeOverride({ stateDir, currentVersion: "9.9.9" });
+        assert.equal(updated.status, "override");
+        const applied = readRuntimeOverridePointer(stateDir)!;
+        assert.equal(applied.buildId, prepared.pointer.buildId);
+        assert.equal(
+          yield* fs.readFileString(applied.entryPath!),
+          "export const keepScheduledSettled = true;\nexport const next = true;\n",
+        );
+      }).pipe(Effect.provide(makeLayer("/tmp"))),
+    ),
   );
 
   it.live("detects ready, already_fixed_upstream, and verify_tampered during upgrade check", () =>

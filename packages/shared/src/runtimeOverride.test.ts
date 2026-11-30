@@ -18,11 +18,13 @@ import {
   markRuntimeOverrideHealthy,
   markRuntimeOverrideTrialStarted,
   readLiveClientAssetsDir,
+  readPreparedRuntimeOverride,
   readRuntimeOverrideFallback,
   readRuntimeOverridePointer,
   releaseRuntimeOverride,
   resolveActiveRuntimeOverride,
   runtimeOverrideEnv,
+  writePreparedRuntimeOverride,
   writeRuntimeOverridePointer,
   type RuntimeOverridePointer,
 } from "./runtimeOverride.ts";
@@ -194,6 +196,34 @@ describe("runtimeOverride", () => {
     const fallback = readRuntimeOverrideFallback(stateDir);
     expect(fallback?.overrideBaseVersion).toBe("0.1.11");
     expect(fallback?.currentVersion).toBe("0.1.12");
+  });
+
+  it("starts an update on the build that was made for it, unless another was applied since", () => {
+    const stateDir = makeTempBaseDir();
+    const running = writeFakeBuild(stateDir);
+    const next = writeFakeBuild(stateDir, "build-next");
+    writeRuntimeOverridePointer(stateDir, makePointer(running, { pendingTrial: false }));
+    const prepared = {
+      pointer: makePointer(next, { baseVersion: "0.1.12" }),
+      replacesBuildId: running.buildId,
+    };
+    writePreparedRuntimeOverride(stateDir, prepared);
+
+    // The version that is still running keeps its own build.
+    const before = resolveActiveRuntimeOverride({ stateDir, currentVersion: "0.1.11" });
+    expect(before.status === "override" && before.override.buildId).toBe(running.buildId);
+
+    const updated = resolveActiveRuntimeOverride({ stateDir, currentVersion: "0.1.12" });
+    expect(updated.status === "override" && updated.override.buildId).toBe(next.buildId);
+    expect(readRuntimeOverridePointer(stateDir)?.buildId).toBe(next.buildId);
+    expect(readPreparedRuntimeOverride(stateDir)).toBeNull();
+    expect(readRuntimeOverrideFallback(stateDir)).toBeNull();
+
+    const other = writeFakeBuild(stateDir, "build-other");
+    writeRuntimeOverridePointer(stateDir, makePointer(other, { pendingTrial: false }));
+    writePreparedRuntimeOverride(stateDir, prepared);
+    const stale = resolveActiveRuntimeOverride({ stateDir, currentVersion: "0.1.12" });
+    expect(stale.status === "stock" && stale.reason).toBe("version_mismatch");
   });
 
   it("falls back to stock when artifact integrity fails after tampering", () => {

@@ -6,7 +6,7 @@ import {
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { Atom } from "effect/reactivity";
+import { AsyncResult, Atom } from "effect/reactivity";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-react";
@@ -14,6 +14,7 @@ import { msg } from "gt-react";
 import { m } from "../i18n/messages";
 import { reloadAfterRestart, reloadWhenInterfaceChanges } from "../lib/interfaceReload";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { desktopUpdateStateAtom } from "./desktopUpdate";
 import { environmentPresentations } from "./presentation";
 import { localEnvironmentIdAtom } from "./primaryEnvironment";
 import { serverEnvironment } from "./server";
@@ -313,6 +314,34 @@ async function catchUp(target: EnvironmentId, status: ModsStatusResult): Promise
   setEntry(modMachineStepsAtom, target, null);
 }
 
+// One request per machine, build and version; the machine ignores a repeat anyway.
+const builtAhead = new Set<string>();
+
+/**
+ * Once this app is offered an update, every machine running the user's mods starts building them
+ * for that version, so its first start on the update already has them. A machine that cannot
+ * build does nothing, and gets its copy after the update as before.
+ */
+function buildModsAheadOfUpdate(): void {
+  const version = AsyncResult.getOrElse(
+    appAtomRegistry.get(desktopUpdateStateAtom),
+    () => null,
+  )?.availableVersion;
+  if (version === null || version === undefined) return;
+  for (const [environmentId, status] of appAtomRegistry.get(modStatusesAtom)) {
+    if (status.build === null || status.serverVersion === version) continue;
+    const key = `${environmentId}:${status.build.buildId}:${version}`;
+    if (builtAhead.has(key)) continue;
+    builtAhead.add(key);
+    void run(serverEnvironment.modsPrepareForUpdate, { environmentId, input: { version } }).then(
+      (asked) => {
+        // It was restarting or unreachable: its next answer about its mods asks again.
+        if (!asked.ok) builtAhead.delete(key);
+      },
+    );
+  }
+}
+
 /** True while a machine still has something to do before it runs the user's mods. */
 const unsettled = (status: ModsStatusResult) =>
   status.paused !== undefined || status.restartPending;
@@ -360,4 +389,6 @@ export function startModSync(): void {
     },
     { immediate: true },
   );
+  appAtomRegistry.subscribe(desktopUpdateStateAtom, buildModsAheadOfUpdate, { immediate: true });
+  appAtomRegistry.subscribe(modStatusesAtom, buildModsAheadOfUpdate);
 }

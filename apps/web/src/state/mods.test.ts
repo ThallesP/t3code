@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   servesThisPage: "environment:mac",
   log: [] as Array<string>,
   presentations: null as Atom.Writable<ReadonlyMap<string, unknown>> | null,
+  desktopUpdate: null as Atom.Writable<unknown> | null,
 }));
 
 vi.mock("../i18n/messages", () => ({ m: (message: string) => message }));
@@ -32,6 +33,11 @@ vi.mock("./presentation", async () => {
   state.presentations = Atom.make<ReadonlyMap<string, unknown>>(new Map());
   return { environmentPresentations: { presentationsAtom: state.presentations } };
 });
+vi.mock("./desktopUpdate", async () => {
+  const { Atom } = await import("effect/reactivity");
+  state.desktopUpdate = Atom.make<unknown>(AsyncResult.success(null));
+  return { desktopUpdateStateAtom: state.desktopUpdate };
+});
 vi.mock("./primaryEnvironment", async () => {
   const { Atom } = await import("effect/reactivity");
   return { localEnvironmentIdAtom: Atom.make(() => state.servesThisPage) };
@@ -45,6 +51,7 @@ vi.mock("./server", () => ({
     modsOfferBuild: "offer",
     modsPackBuild: "pack",
     modsRestart: "restart",
+    modsPrepareForUpdate: "prepare",
   },
 }));
 vi.mock("@t3tools/client-runtime/state/assets", () => ({
@@ -52,9 +59,17 @@ vi.mock("@t3tools/client-runtime/state/assets", () => ({
 }));
 vi.mock("@t3tools/client-runtime/state/runtime", () => ({
   squashAtomCommandFailure: () => ({ message: "It refused." }),
-  runAtomCommand: async (_registry: unknown, command: string, value: { environmentId: string }) => {
+  runAtomCommand: async (
+    _registry: unknown,
+    command: string,
+    value: { environmentId: string; input: { version?: string } },
+  ) => {
     const machine = state.machines.get(value.environmentId);
     if (machine === undefined) return AsyncResult.failure(null as never);
+    if (command === "prepare") {
+      state.log.push(`build ahead for ${value.input.version} on ${value.environmentId}`);
+      return AsyncResult.success(undefined);
+    }
     if (command === "status") return AsyncResult.success(structuredClone(machine));
     if (command === "offer") {
       return AsyncResult.success({ missingClientFiles: [], uploadUrl: "/upload" });
@@ -169,4 +184,38 @@ it("after an update, hands a machine that cannot rebuild its mods the build of o
   expect(state.log.filter((entry) => entry.startsWith("copy"))).toEqual([`copy to ${MAC}`]);
   // The Mac serves this page, so the page looks for its new interface each time it asks.
   expect(state.log).toContain("reload if the interface changed");
+});
+
+it("asks a machine running the user's mods to build them for an update once it is offered", async () => {
+  const { startModSync } = await import("./mods");
+  const { appAtomRegistry } = await import("../rpc/atomRegistry");
+  state.machines = new Map([
+    [DEV, { ...running(true), restartPending: false }],
+    [MAC, running(false)],
+  ]);
+  const connected = {
+    connection: { phase: "connected" },
+    serverConfig: { environment: { capabilities: { modBuildTransfer: true } } },
+  };
+
+  startModSync();
+  appAtomRegistry.set(
+    state.presentations!,
+    new Map([
+      [DEV, connected],
+      [MAC, connected],
+    ]),
+  );
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(state.log.filter((entry) => entry.startsWith("build ahead"))).toEqual([]);
+
+  const offered = AsyncResult.success({ availableVersion: "1.0.1" });
+  appAtomRegistry.set(state.desktopUpdate!, offered);
+  // The same offer again, as on every download progress report.
+  appAtomRegistry.set(state.desktopUpdate!, AsyncResult.success({ availableVersion: "1.0.1" }));
+  await vi.advanceTimersByTimeAsync(1_000);
+
+  expect(state.log.filter((entry) => entry.startsWith("build ahead"))).toEqual([
+    `build ahead for 1.0.1 on ${DEV}`,
+  ]);
 });

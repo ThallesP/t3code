@@ -42,6 +42,12 @@ export const ModsStatusResult = Schema.Struct({
 });
 export type ModsStatusResult = typeof ModsStatusResult.Type;
 
+/** Sent to a machine that builds its own mods, once an update to `version` is on offer. */
+export const ModsPrepareForUpdateInput = Schema.Struct({
+  version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/)),
+});
+export type ModsPrepareForUpdateInput = typeof ModsPrepareForUpdateInput.Type;
+
 /** Sent to the machine that is to receive a build. */
 export const ModsOfferBuildInput = Schema.Struct({
   clientFiles: Schema.Array(Schema.String),

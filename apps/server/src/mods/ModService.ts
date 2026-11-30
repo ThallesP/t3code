@@ -7,6 +7,8 @@ import * as NetService from "@t3tools/shared/Net";
 import { waitForHttpReady } from "@t3tools/shared/httpReadiness";
 import {
   checkPatchGuardrails,
+  claimedRuntimeOverride,
+  clearPreparedRuntimeOverride,
   clearRuntimeOverrideFallback,
   clearRuntimeOverridePointer,
   computeRuntimeOverrideArtifactSha256,
@@ -14,15 +16,16 @@ import {
   isClientOnlyChange,
   isValidModId,
   modsPaths,
+  readPreparedRuntimeOverride,
   readRuntimeOverrideFallback,
   readRuntimeOverridePointer,
-  claimedRuntimeOverride,
   RUNTIME_OVERRIDE_ENV_STATIC_DIR,
   runtimeOverrideEnv,
   type RuntimeOverrideFallbackRecord,
   type RuntimeOverrideModSummary,
   type RuntimeOverridePointer,
   type SavedModMetadata,
+  writePreparedRuntimeOverride,
   writeRuntimeOverridePointer,
 } from "@t3tools/shared/runtimeOverride";
 import * as Context from "effect/Context";
@@ -84,6 +87,9 @@ const MOD_PATCH_FILE = "patch.diff";
 const MOD_FILES = [MOD_METADATA_FILE, MOD_INTENT_FILE, MOD_VERIFY_FILE, MOD_PATCH_FILE];
 const SOURCE_WORKTREES_SUFFIX = "-mods";
 const BUILD_CHECKOUT_NAME = ".build";
+// A build loads native packages from the checkout that made it, so the build for an update is
+// made in another checkout than the one the running build came from.
+const NEXT_BUILD_CHECKOUT_NAME = ".build-next";
 // Where the check runs, so it can run while the candidate builds.
 const CHECK_CHECKOUT_NAME = ".check";
 // refs/worktree/* is private to each worktree, so every workspace keeps its own base.
@@ -383,6 +389,15 @@ export class ModService extends Context.Service<
       readonly sourceDir?: string | undefined;
       readonly builder?: ModBuilder | undefined;
     }) => Effect.Effect<void, ModServiceError>;
+    /**
+     * Builds the applied mods for `version` while this one still runs, so the first start after
+     * the update to it is already on them. Does nothing when that build is made or being made.
+     */
+    readonly prepareForUpdate: (input: {
+      readonly version: string;
+      readonly sourceDir?: string | undefined;
+      readonly builder?: ModBuilder | undefined;
+    }) => Effect.Effect<void, ModServiceError>;
   }
 >()("t3/mods/ModService") {}
 
@@ -483,6 +498,7 @@ const make = Effect.gen(function* () {
   // One build checkout per source, so candidates build one at a time.
   const buildLock = yield* Semaphore.make(1);
   const rebuilding = yield* Ref.make(false);
+  const preparing = yield* Ref.make<ReadonlyArray<string>>([]);
   const rebuildFailure = yield* Ref.make<string | null>(null);
 
   const closeScope = (scope: Scope.Closeable) => Scope.close(scope, Exit.void).pipe(Effect.ignore);
@@ -609,6 +625,7 @@ const make = Effect.gen(function* () {
 
   const resolveSource = Effect.fn("ModService.resolveSource")(function* (
     explicitSourceDir?: string,
+    version = currentVersion,
   ) {
     const requested = explicitSourceDir?.trim() || hostEnv.T3CODE_MOD_SOURCE_DIR?.trim();
     if (requested) {
@@ -626,7 +643,7 @@ const make = Effect.gen(function* () {
     const running = yield* findAncestor(import.meta.dirname, isT3CodeCheckout);
     if (Option.isSome(running)) return { dir: running.value, ref: null } satisfies ModSource;
 
-    const tag = `refs/tags/v${currentVersion}`;
+    const tag = `refs/tags/v${version}`;
     const repositoryUrl = SOURCE_REPOSITORY;
     if (!(yield* exists(path.join(paths.sourceDir, ".git")))) {
       yield* fs
@@ -653,7 +670,7 @@ const make = Effect.gen(function* () {
     if (!(yield* hasTag())) {
       return yield* new ModServiceError({
         stage: "source",
-        reason: `${repositoryUrl} has no v${currentVersion} tag, so the source this T3 Code was built from is unknown. Set T3CODE_MOD_SOURCE_DIR to a checkout of it.`,
+        reason: `${repositoryUrl} has no v${version} tag, so the source T3 Code ${version} was built from is unknown. Set T3CODE_MOD_SOURCE_DIR to a checkout of it.`,
       });
     }
     // The managed source may be a link to a checkout kept elsewhere, such as on a bigger disk;
@@ -871,14 +888,18 @@ const make = Effect.gen(function* () {
     }),
   };
 
-  const stepEnv = (worktreeDir: string, sandboxHome: string): NodeJS.ProcessEnv => {
+  const stepEnv = (
+    worktreeDir: string,
+    sandboxHome: string,
+    version = currentVersion,
+  ): NodeJS.ProcessEnv => {
     const env = sanitizedModEnv(hostEnv, sandboxHome);
     return {
       ...env,
       // The checkout's own toolchain wins over whatever is installed globally.
       PATH: [path.join(worktreeDir, "node_modules", ".bin"), env.PATH ?? ""].join(pathDelimiter),
       // A candidate reports the version it replaces, whatever the checkout's manifests say.
-      APP_VERSION: currentVersion,
+      APP_VERSION: version,
       T3CODE_SOURCE_REPOSITORY: SOURCE_REPOSITORY,
     };
   };
@@ -981,6 +1002,18 @@ const make = Effect.gen(function* () {
     // A failed three-way apply leaves conflict markers behind.
     yield* git(worktreeDir, ["reset", "--hard"]);
     yield* git(worktreeDir, ["clean", "-fd"]);
+    return applied;
+  });
+
+  /** Applies each mod on top of the ones before it. Resolves with the ones that applied. */
+  const applyAll = Effect.fn("ModService.applyAll")(function* (
+    worktreeDir: string,
+    mods: ReadonlyArray<SavedModRecord>,
+  ) {
+    const applied: Array<SavedModRecord> = [];
+    for (const mod of mods) {
+      if ((yield* applyOrRestore(worktreeDir, mod.patchDiff)).ok) applied.push(mod);
+    }
     return applied;
   });
 
@@ -1123,16 +1156,17 @@ const make = Effect.gen(function* () {
       ...changes,
     });
 
-  /** Makes `build` the one this T3 Code runs: its interface at once, its server from the next start. */
-  const pointTo = Effect.fn("ModService.pointTo")(function* (build: {
+  interface PointedBuild {
     readonly buildId: string;
     readonly baseVersion: string;
     readonly artifactSha256: string;
     readonly entryPath?: string | undefined;
     readonly clientAssetsDir: string;
     readonly mods: ReadonlyArray<RuntimeOverrideModSummary>;
-  }) {
-    writeRuntimeOverridePointer(config.stateDir, {
+  }
+
+  const pointerTo = Effect.fn("ModService.pointerTo")(function* (build: PointedBuild) {
+    return {
       schemaVersion: 1,
       buildId: build.buildId,
       baseVersion: build.baseVersion,
@@ -1142,7 +1176,12 @@ const make = Effect.gen(function* () {
       clientAssetsDir: build.clientAssetsDir,
       mods: build.mods.map(({ id, title, verifySha256 }) => ({ id, title, verifySha256 })),
       activatedAt: DateTime.formatIso(yield* DateTime.now),
-    });
+    } satisfies RuntimeOverridePointer;
+  });
+
+  /** Makes `build` the one this T3 Code runs: its interface at once, its server from the next start. */
+  const pointTo = Effect.fn("ModService.pointTo")(function* (build: PointedBuild) {
+    writeRuntimeOverridePointer(config.stateDir, yield* pointerTo(build));
     clearRuntimeOverrideFallback(config.stateDir);
   });
 
@@ -1171,6 +1210,7 @@ const make = Effect.gen(function* () {
 
   const removeBuild = Effect.fn("ModService.removeBuild")(function* (buildId: string) {
     if (readRuntimeOverridePointer(config.stateDir)?.buildId === buildId) return;
+    if (readPreparedRuntimeOverride(config.stateDir)?.pointer.buildId === buildId) return;
     const preview = yield* Ref.get(activePreviewRef);
     if (Option.isSome(preview) && preview.value.buildId === buildId) yield* stopActivePreview();
     yield* fs
@@ -1180,11 +1220,16 @@ const make = Effect.gen(function* () {
 
   /** Resets one of the shared build checkouts to stock, with dependencies installed. */
   const prepareBuildCheckout = Effect.fn("ModService.prepareBuildCheckout")(function* (input: {
-    readonly name: typeof BUILD_CHECKOUT_NAME | typeof CHECK_CHECKOUT_NAME;
+    readonly name:
+      | typeof BUILD_CHECKOUT_NAME
+      | typeof NEXT_BUILD_CHECKOUT_NAME
+      | typeof CHECK_CHECKOUT_NAME;
     readonly source: ModSource;
     readonly baseCommit: string;
     readonly builder: ModBuilder;
     readonly logPrefix: string;
+    /** The T3 Code version the checkout is built as. This one's, unless an update is ahead. */
+    readonly version?: string;
   }) {
     const worktreeDir = path.join(worktreesRoot(input.source), input.name);
     yield* ensureWorktree(input.source, worktreeDir, input.baseCommit);
@@ -1212,7 +1257,7 @@ const make = Effect.gen(function* () {
     const sandboxHome = yield* fs
       .makeTempDirectoryScoped({ prefix: "t3-mod-sandbox-" })
       .pipe(Effect.mapError(failAs("storage", "Could not create a scratch home for the build.")));
-    const env = stepEnv(worktreeDir, sandboxHome);
+    const env = stepEnv(worktreeDir, sandboxHome, input.version);
     const installDependencies = () =>
       ensureDependencies({
         worktreeDir,
@@ -1417,16 +1462,6 @@ const make = Effect.gen(function* () {
           });
           // After an update a saved mod may not apply any more. It is left out, not a dead end:
           // the user sees that on the card, and repairs it as its own proposal afterwards.
-          const applyAll = Effect.fn("ModService.applyAll")(function* (
-            worktreeDir: string,
-            mods: ReadonlyArray<SavedModRecord>,
-          ) {
-            const applied: Array<SavedModRecord> = [];
-            for (const mod of mods) {
-              if ((yield* applyOrRestore(worktreeDir, mod.patchDiff)).ok) applied.push(mod);
-            }
-            return applied;
-          });
           const includedEarlier = yield* applyAll(checkout.worktreeDir, stack.earlier);
           const applied = yield* applyOrRestore(checkout.worktreeDir, patchDiff);
           if (!applied.ok) {
@@ -2255,73 +2290,182 @@ const make = Effect.gen(function* () {
 
   const modKey = (mod: SavedModRecord) => `${mod.metadata.id}:${computeTextSha256(mod.patchDiff)}`;
 
+  /**
+   * Builds the mods that still fit `version` as build `buildId`. Each mod goes on top of the
+   * ones before it, and stays only if its own check passes. The build starts from every mod
+   * that applies while the checks run, and is made again only when a check left one out.
+   */
+  const buildFitting = Effect.fn("ModService.buildFitting")(function* (input: {
+    readonly mods: ReadonlyArray<SavedModRecord>;
+    readonly source: ModSource;
+    readonly version: string;
+    readonly checkoutName: typeof BUILD_CHECKOUT_NAME | typeof NEXT_BUILD_CHECKOUT_NAME;
+    readonly builder: ModBuilder;
+    readonly buildId: string;
+  }) {
+    const baseCommit = yield* resolveBaseCommit(input.source);
+    const buildDir = path.join(paths.buildsDir, input.buildId);
+    const logPrefix = path.join(paths.logsDir, input.buildId);
+    const checkoutOf = (name: Parameters<typeof prepareBuildCheckout>[0]["name"]) =>
+      prepareBuildCheckout({
+        name,
+        source: input.source,
+        baseCommit,
+        builder: input.builder,
+        logPrefix,
+        version: input.version,
+      });
+    const untampered = input.mods.filter((mod) => !mod.verifyTampered);
+
+    return yield* buildLock.withPermits(1)(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const checkout = yield* checkoutOf(input.checkoutName);
+          const bundle = Effect.fn("ModService.bundleFitting")(function* (
+            mods: ReadonlyArray<SavedModRecord>,
+          ) {
+            yield* checkout.installDependencies();
+            return yield* input.builder.bundle({
+              worktreeDir: checkout.worktreeDir,
+              buildDir,
+              clientOnly: mods.every((mod) =>
+                isClientOnlyChange(checkPatchGuardrails(mod.patchDiff).files),
+              ),
+              env: checkout.env,
+              logPath: `${logPrefix}-build.log`,
+            });
+          });
+          const checks = Effect.gen(function* () {
+            const checked = yield* checkoutOf(CHECK_CHECKOUT_NAME);
+            const fits: Array<SavedModRecord> = [];
+            for (const mod of untampered) {
+              if (!(yield* applyOrRestore(checked.worktreeDir, mod.patchDiff)).ok) continue;
+              yield* checked.installDependencies();
+              const check = yield* runVerify({
+                worktreeDir: checked.worktreeDir,
+                verifySource: mod.verifySource,
+                verifyPath: mod.metadata.verifyPath ?? VERIFY_SCRIPT_FILENAME,
+                env: checked.env,
+                logPath: `${logPrefix}-verify-${mod.metadata.id}.log`,
+              });
+              if (check.passed) fits.push(mod);
+              else yield* git(checked.worktreeDir, ["reset", "--hard", "HEAD~1"]);
+            }
+            return fits;
+          });
+
+          const applied = yield* applyAll(checkout.worktreeDir, untampered);
+          // Each runs to its end: a build tool cut off mid-run leaves children writing here.
+          const [checked, bundled] = yield* Effect.all(
+            [
+              Effect.exit(checks),
+              Effect.exit(applied.length === 0 ? Effect.succeed(null) : bundle(applied)),
+            ],
+            { concurrency: 2 },
+          );
+          const fits = yield* checked;
+          if (fits.length === applied.length && fits.every((mod) => applied.includes(mod))) {
+            return { fits, built: yield* bundled };
+          }
+          // A mod that failed its check is in that build, and may be why it did not build.
+          yield* fs.remove(buildDir, { recursive: true, force: true }).pipe(Effect.ignore);
+          if (fits.length === 0) return { fits, built: null };
+          yield* gitOrFail(
+            checkout.worktreeDir,
+            ["reset", "--hard", baseCommit],
+            "source",
+            "Could not reset the build checkout",
+          );
+          yield* applyAll(checkout.worktreeDir, fits);
+          return { fits, built: yield* bundle(fits) };
+        }),
+      ).pipe(Effect.tapError(() => removeBuild(input.buildId).pipe(Effect.ignore))),
+    );
+  });
+
+  /** Writes the manifest of a build this machine made by itself. Resolves with what points to it. */
+  const saveUpdateBuild = Effect.fn("ModService.saveUpdateBuild")(function* (input: {
+    readonly buildId: string;
+    readonly version: string;
+    readonly source: ModSource;
+    readonly fits: ReadonlyArray<SavedModRecord>;
+    readonly built: { readonly entryPath?: string; readonly clientAssetsDir: string };
+  }) {
+    const artifactSha256 = computeRuntimeOverrideArtifactSha256(
+      input.built.entryPath,
+      input.built.clientAssetsDir,
+    );
+    if (artifactSha256 === null) {
+      return yield* new ModServiceError({
+        stage: "build",
+        reason: "The rebuilt mods are missing their server or their interface.",
+      });
+    }
+    const build = {
+      buildId: input.buildId,
+      baseVersion: input.version,
+      artifactSha256,
+      ...input.built,
+      mods: input.fits.map((mod) => ({
+        id: mod.metadata.id,
+        title: mod.metadata.title,
+        verifySha256: mod.metadata.verifySha256,
+        patchSha256: computeTextSha256(mod.patchDiff),
+      })),
+    };
+    yield* encodeBuildManifest({
+      schemaVersion: 1,
+      ...build,
+      sourceDir: input.source.dir,
+      workspaceDir: "",
+      skippedModIds: [],
+      createdAt: DateTime.formatIso(yield* DateTime.now),
+    }).pipe(
+      Effect.flatMap((manifest) =>
+        fs.writeFileString(
+          path.join(paths.buildsDir, input.buildId, BUILD_MANIFEST_FILE),
+          `${manifest}\n`,
+        ),
+      ),
+      Effect.mapError(failAs("build", "Failed to write build manifest.")),
+    );
+    return build;
+  });
+
+  const newUpdateBuildId = Effect.map(
+    random.uuidV4(),
+    (uuid) => `update-${uuid.replaceAll("-", "").slice(0, 12)}`,
+  );
+
+  // Builds for the version before an update can never be applied again.
+  const removeOutdatedBuilds = Effect.fn("ModService.removeOutdatedBuilds")(function* () {
+    const builds = yield* fs.readDirectory(paths.buildsDir).pipe(Effect.orElseSucceed(() => []));
+    yield* Effect.forEach(
+      builds.filter((entry) => BUILD_ID_PATTERN.test(entry)),
+      (entry) =>
+        readManifest(entry).pipe(
+          Effect.flatMap((manifest) =>
+            manifest.baseVersion === currentVersion ? Effect.void : removeBuild(entry),
+          ),
+        ),
+      { discard: true },
+    ).pipe(Effect.ignore);
+  });
+
   const rebuildPaused = Effect.fn("ModService.rebuildPaused")(function* (
     paused: ReadonlyArray<SavedModRecord>,
     input: Parameters<ModService["Service"]["rebuildAfterUpdate"]>[0],
   ) {
     const source = yield* resolveSource(input?.sourceDir);
-    const baseCommit = yield* resolveBaseCommit(source);
-    const builder = input?.builder ?? defaultBuilder;
-    const buildId = `update-${(yield* random.uuidV4()).replaceAll("-", "").slice(0, 12)}`;
-    const buildDir = path.join(paths.buildsDir, buildId);
-    const logPrefix = path.join(paths.logsDir, buildId);
-
-    const { fits, built } = yield* buildLock.withPermits(1)(
-      Effect.scoped(
-        Effect.gen(function* () {
-          // Each mod goes on top of the ones before it, and stays only if its own check passes.
-          const checked = yield* prepareBuildCheckout({
-            name: CHECK_CHECKOUT_NAME,
-            source,
-            baseCommit,
-            builder,
-            logPrefix,
-          });
-          const fits: Array<SavedModRecord> = [];
-          for (const mod of paused) {
-            if (mod.verifyTampered) continue;
-            if (!(yield* applyOrRestore(checked.worktreeDir, mod.patchDiff)).ok) continue;
-            yield* checked.installDependencies();
-            const check = yield* runVerify({
-              worktreeDir: checked.worktreeDir,
-              verifySource: mod.verifySource,
-              verifyPath: mod.metadata.verifyPath ?? VERIFY_SCRIPT_FILENAME,
-              env: checked.env,
-              logPath: `${logPrefix}-verify-${mod.metadata.id}.log`,
-            });
-            if (check.passed) fits.push(mod);
-            else yield* git(checked.worktreeDir, ["reset", "--hard", "HEAD~1"]);
-          }
-          if (fits.length === 0) return { fits, built: null };
-
-          const checkout = yield* prepareBuildCheckout({
-            name: BUILD_CHECKOUT_NAME,
-            source,
-            baseCommit,
-            builder,
-            logPrefix,
-          });
-          yield* Effect.forEach(
-            fits,
-            (mod) => applyOrRestore(checkout.worktreeDir, mod.patchDiff),
-            {
-              discard: true,
-            },
-          );
-          yield* checkout.installDependencies();
-          const built = yield* builder.bundle({
-            worktreeDir: checkout.worktreeDir,
-            buildDir,
-            clientOnly: fits.every((mod) =>
-              isClientOnlyChange(checkPatchGuardrails(mod.patchDiff).files),
-            ),
-            env: checkout.env,
-            logPath: `${logPrefix}-build.log`,
-          });
-          return { fits, built };
-        }),
-      ).pipe(Effect.tapError(() => removeBuild(buildId).pipe(Effect.ignore))),
-    );
+    const buildId = yield* newUpdateBuildId;
+    const { fits, built } = yield* buildFitting({
+      mods: paused,
+      source,
+      version: currentVersion,
+      checkoutName: BUILD_CHECKOUT_NAME,
+      builder: input?.builder ?? defaultBuilder,
+      buildId,
+    });
 
     // The user applied or turned off a mod while this was building: what they did stands.
     const still = (yield* status()).paused.map(modKey);
@@ -2333,63 +2477,47 @@ const make = Effect.gen(function* () {
       { discard: true },
     );
     if (built === null) return;
-    const artifactSha256 = computeRuntimeOverrideArtifactSha256(
-      built.entryPath,
-      built.clientAssetsDir,
-    );
-    if (artifactSha256 === null) {
-      return yield* new ModServiceError({
-        stage: "build",
-        reason: "The rebuilt mods are missing their server or their interface.",
-      });
-    }
-    const mods = fits.map((mod) => ({
-      id: mod.metadata.id,
-      title: mod.metadata.title,
-      verifySha256: mod.metadata.verifySha256,
-      patchSha256: computeTextSha256(mod.patchDiff),
-    }));
-    yield* encodeBuildManifest({
-      schemaVersion: 1,
-      buildId,
-      baseVersion: currentVersion,
-      artifactSha256,
-      ...built,
-      sourceDir: source.dir,
-      workspaceDir: "",
-      skippedModIds: [],
-      mods,
-      createdAt: DateTime.formatIso(yield* DateTime.now),
-    }).pipe(
-      Effect.flatMap((manifest) =>
-        fs.writeFileString(path.join(buildDir, BUILD_MANIFEST_FILE), `${manifest}\n`),
-      ),
-      Effect.mapError(failAs("build", "Failed to write build manifest.")),
-    );
+    const build = yield* saveUpdateBuild({ buildId, version: currentVersion, source, fits, built });
     yield* Effect.forEach(
       fits,
       (mod) => resaveMod(mod, { enabled: true, baseVersion: currentVersion }),
       { discard: true },
     );
-    yield* pointTo({ buildId, baseVersion: currentVersion, artifactSha256, ...built, mods });
+    yield* pointTo(build);
+    yield* removeOutdatedBuilds().pipe(Effect.forkIn(serviceScope));
+  });
 
-    // Builds for the version before the update can never be applied again.
-    const builds = yield* fs.readDirectory(paths.buildsDir).pipe(Effect.orElseSucceed(() => []));
+  /**
+   * A start that switched to a build made ahead of the update leaves the saved mods as the
+   * version before knew them: the ones in the build are on this version now, and the ones it
+   * left out no longer fit.
+   */
+  const settleCarriedOver = Effect.fn("ModService.settleCarriedOver")(function* () {
+    const applied = readRuntimeOverridePointer(config.stateDir);
+    if (applied === null || applied.baseVersion !== currentVersion) return;
+    const behind = (yield* listMods()).filter(
+      (mod) => mod.metadata.enabled && mod.metadata.baseVersion !== currentVersion,
+    );
+    if (behind.length === 0) return;
+    const manifest = yield* readManifest(applied.buildId);
     yield* Effect.forEach(
-      builds.filter((entry) => entry !== buildId && BUILD_ID_PATTERN.test(entry)),
-      (entry) =>
-        readManifest(entry).pipe(
-          Effect.flatMap((manifest) =>
-            manifest.baseVersion === currentVersion ? Effect.void : removeBuild(entry),
-          ),
-        ),
+      behind,
+      (mod) =>
+        manifest.mods.some(
+          (built) =>
+            built.id === mod.metadata.id && built.patchSha256 === computeTextSha256(mod.patchDiff),
+        )
+          ? resaveMod(mod, { enabled: true, baseVersion: currentVersion })
+          : resaveMod(mod, { enabled: false, needsRepair: true }),
       { discard: true },
-    ).pipe(Effect.ignore, Effect.forkIn(serviceScope));
+    );
+    yield* removeOutdatedBuilds();
   });
 
   const rebuildAfterUpdate: ModService["Service"]["rebuildAfterUpdate"] = Effect.fn(
     "ModService.rebuildAfterUpdate",
   )(function* (input) {
+    yield* settleCarriedOver();
     const { paused } = yield* status();
     if (paused.length === 0 || config.devUrl !== undefined) return;
     if (!(yield* buildsModsHere(input?.sourceDir))) return;
@@ -2399,6 +2527,71 @@ const make = Effect.gen(function* () {
       Effect.tapError((error) => Ref.set(rebuildFailure, error.message)),
       Effect.ensuring(Ref.set(rebuilding, false)),
     );
+  });
+
+  const prepareForUpdate: ModService["Service"]["prepareForUpdate"] = Effect.fn(
+    "ModService.prepareForUpdate",
+  )(function* (input) {
+    const applied = readRuntimeOverridePointer(config.stateDir);
+    if (applied === null || applied.baseVersion !== currentVersion) return;
+    if (input.version === currentVersion || config.devUrl !== undefined) return;
+    if (!(yield* buildsModsHere(input.sourceDir))) return;
+    const ready = readPreparedRuntimeOverride(config.stateDir);
+    if (ready?.replacesBuildId === applied.buildId && ready.pointer.baseVersion === input.version) {
+      return;
+    }
+    const key = `${input.version}:${applied.buildId}`;
+    const first = yield* Ref.modify(preparing, (keys) =>
+      keys.includes(key) ? [false, keys] : [true, [...keys, key]],
+    );
+    if (!first) return;
+
+    yield* Effect.gen(function* () {
+      const source = yield* resolveSource(input.sourceDir, input.version);
+      const tag = `refs/tags/v${input.version}`;
+      // A plain checkout holds the next version only when that version is tagged in it.
+      const tagged =
+        source.ref !== null ||
+        (yield* git(source.dir, ["rev-parse", "--verify", "--quiet", `${tag}^{commit}`])).ok;
+      const mods = (yield* listMods()).filter((mod) => mod.metadata.enabled);
+      if (!tagged || mods.length === 0) return;
+
+      // A build made ahead earlier is for a version this update skips, or for other mods.
+      clearPreparedRuntimeOverride(config.stateDir);
+      if (ready !== null) yield* removeBuild(ready.pointer.buildId);
+
+      const runningFrom = yield* fs
+        .realPath(path.join(paths.buildsDir, applied.buildId, "node_modules"))
+        .pipe(Effect.orElseSucceed(() => ""));
+      const nextCheckout = path.join(worktreesRoot(source), NEXT_BUILD_CHECKOUT_NAME);
+      const buildId = yield* newUpdateBuildId;
+      const { fits, built } = yield* buildFitting({
+        mods,
+        source: { dir: source.dir, ref: tag },
+        version: input.version,
+        checkoutName: runningFrom.startsWith(`${nextCheckout}${path.sep}`)
+          ? BUILD_CHECKOUT_NAME
+          : NEXT_BUILD_CHECKOUT_NAME,
+        builder: input.builder ?? defaultBuilder,
+        buildId,
+      });
+      if (built === null) return;
+      // The user applied or turned off a mod while this was building: it is for other mods now.
+      if (readRuntimeOverridePointer(config.stateDir)?.buildId !== applied.buildId) {
+        return yield* removeBuild(buildId);
+      }
+      const build = yield* saveUpdateBuild({
+        buildId,
+        version: input.version,
+        source,
+        fits,
+        built,
+      });
+      writePreparedRuntimeOverride(config.stateDir, {
+        pointer: yield* pointerTo(build),
+        replacesBuildId: applied.buildId,
+      });
+    }).pipe(Effect.ensuring(Ref.update(preparing, (keys) => keys.filter((kept) => kept !== key))));
   });
 
   return ModService.of({
@@ -2419,6 +2612,7 @@ const make = Effect.gen(function* () {
     importMod,
     checkUpgrade,
     rebuildAfterUpdate,
+    prepareForUpdate,
   });
 });
 

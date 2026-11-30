@@ -31,6 +31,13 @@ export interface RuntimeOverridePointer {
   readonly trialPassedAt?: string;
 }
 
+/** A build made ahead of an update, for the version that update installs. */
+export interface PreparedRuntimeOverride {
+  readonly pointer: RuntimeOverridePointer;
+  /** The applied build it carries over. Applying anything else since makes it stale. */
+  readonly replacesBuildId: string;
+}
+
 export type RuntimeOverrideFallbackReason =
   | "version_mismatch"
   | "trial_crashed"
@@ -98,6 +105,7 @@ export function modsPaths(stateDir: string) {
     modsDir,
     activePath: NodePath.join(modsDir, "active.json"),
     fallbackPath: NodePath.join(modsDir, "fallback.json"),
+    preparedPath: NodePath.join(modsDir, "prepared.json"),
     patchesDir: NodePath.join(modsDir, "patches"),
     buildsDir: NodePath.join(modsDir, "builds"),
     logsDir: NodePath.join(modsDir, "logs"),
@@ -320,6 +328,57 @@ export function readRuntimeOverrideFallback(
   }
 }
 
+export function readPreparedRuntimeOverride(stateDir: string): PreparedRuntimeOverride | null {
+  try {
+    const parsed: unknown = JSON.parse(
+      NodeFS.readFileSync(modsPaths(stateDir).preparedPath, "utf8"),
+    );
+    if (!isRecord(parsed) || !isNonEmptyString(parsed.replacesBuildId)) return null;
+    const pointer = parseRuntimeOverridePointer(JSON.stringify(parsed.pointer));
+    return pointer === null ? null : { pointer, replacesBuildId: parsed.replacesBuildId };
+  } catch {
+    return null;
+  }
+}
+
+export function writePreparedRuntimeOverride(
+  stateDir: string,
+  prepared: PreparedRuntimeOverride,
+): void {
+  writeJsonAtomicSync(modsPaths(stateDir).preparedPath, prepared);
+}
+
+export function clearPreparedRuntimeOverride(stateDir: string): void {
+  try {
+    NodeFS.rmSync(modsPaths(stateDir).preparedPath, { force: true });
+  } catch {
+    // Ignore cleanup errors when already absent.
+  }
+}
+
+/**
+ * The first start after an update switches to the build that was made for that version while
+ * the old one still ran, so the user's mods are never off. `null` when there is no such build.
+ */
+function takePreparedRuntimeOverride(
+  stateDir: string,
+  applied: RuntimeOverridePointer,
+  currentVersion: string,
+): RuntimeOverridePointer | null {
+  if (applied.baseVersion === currentVersion) return null;
+  const prepared = readPreparedRuntimeOverride(stateDir);
+  if (
+    prepared === null ||
+    prepared.replacesBuildId !== applied.buildId ||
+    prepared.pointer.baseVersion !== currentVersion
+  ) {
+    return null;
+  }
+  writeRuntimeOverridePointer(stateDir, prepared.pointer);
+  clearPreparedRuntimeOverride(stateDir);
+  return prepared.pointer;
+}
+
 function writeRuntimeOverrideFallback(
   stateDir: string,
   record: RuntimeOverrideFallbackRecord,
@@ -370,8 +429,8 @@ export function resolveActiveRuntimeOverride(input: {
     return { status: "stock", reason: "none" };
   }
 
-  const pointer = parseRuntimeOverridePointer(raw);
-  if (pointer === null) {
+  const applied = parseRuntimeOverridePointer(raw);
+  if (applied === null) {
     return recordAndDisable(input.stateDir, {
       schemaVersion: 1,
       reason: "invalid_manifest",
@@ -381,6 +440,8 @@ export function resolveActiveRuntimeOverride(input: {
     });
   }
 
+  const pointer =
+    takePreparedRuntimeOverride(input.stateDir, applied, input.currentVersion) ?? applied;
   if (pointer.baseVersion !== input.currentVersion) {
     return recordAndDisable(input.stateDir, {
       schemaVersion: 1,

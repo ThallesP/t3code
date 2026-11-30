@@ -4,6 +4,7 @@ import {
   type ModsOfferBuildResult,
   type ModsPackBuildInput,
   type ModsPackBuildResult,
+  type ModsPrepareForUpdateInput,
   ModsRequestError,
   type ModsStatusResult,
 } from "@t3tools/contracts";
@@ -76,6 +77,8 @@ export class ModBuildTransfer extends Context.Service<
       input: ModsPackBuildInput,
     ) => Effect.Effect<ModsPackBuildResult, ModsRequestError>;
     readonly restart: Effect.Effect<void, ModsRequestError>;
+    /** Starts building the applied mods for the version an update will install. */
+    readonly prepareForUpdate: (input: ModsPrepareForUpdateInput) => Effect.Effect<void>;
   }
 >()("t3/mods/ModBuildTransfer") {}
 
@@ -226,6 +229,18 @@ const make = Effect.gen(function* () {
           )
         : // Reply before stopping: the restart closes this connection.
           restart.pipe(Effect.delay("500 millis"), Effect.forkDetach, Effect.asVoid),
+    // The build takes minutes, and whoever asked only needs it to have started.
+    prepareForUpdate: Effect.fn("ModBuildTransfer.prepareForUpdate")(function* (input) {
+      yield* modService.prepareForUpdate(input).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("mods were not built ahead of the update", {
+            version: input.version,
+            cause,
+          }),
+        ),
+        Effect.forkDetach,
+      );
+    }),
   });
 });
 

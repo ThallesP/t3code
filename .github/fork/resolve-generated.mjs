@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Resolves merge conflicts in files both this fork and upstream regenerate on almost every change,
 // so merging upstream needs a person only for real code conflicts. Run inside a conflicted merge.
-import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
 
-const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
+const git = (...args) =>
+  NodeChildProcess.execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 const stage = (number, path) => git("show", `:${number}:${path}`);
 
 // Translation catalogs map a message hash to its text and only ever grow at the end. Entries are
@@ -63,7 +64,7 @@ for (const path of conflicted) {
     left.push(path);
     continue;
   }
-  writeFileSync(path, resolve(stage(1, path), stage(2, path), stage(3, path)));
+  NodeFS.writeFileSync(path, resolve(stage(1, path), stage(2, path), stage(3, path)));
   git("add", "--", path);
 }
 if (left.length > 0) {

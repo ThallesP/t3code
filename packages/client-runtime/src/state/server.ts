@@ -2130,6 +2130,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:mods:restart",
       tag: WS_METHODS.modsRestart,
     }),
+    modsPrepareForUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:prepare-for-update",
+      tag: WS_METHODS.modsPrepareForUpdate,
+    }),
     answerModApproval: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mod-approval:answer-request",
       tag: WS_METHODS.modApprovalAnswerRequest,

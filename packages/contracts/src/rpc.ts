@@ -485,6 +485,7 @@ import {
   ModsOfferBuildResult,
   ModsPackBuildInput,
   ModsPackBuildResult,
+  ModsPrepareForUpdateInput,
   ModsRequestError,
   ModsStatusResult,
 } from "./mods.ts";
@@ -698,6 +699,7 @@ export const WS_METHODS = {
   modsOfferBuild: "mods.offerBuild",
   modsPackBuild: "mods.packBuild",
   modsRestart: "mods.restart",
+  modsPrepareForUpdate: "mods.prepareForUpdate",
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
@@ -2594,6 +2596,11 @@ const WsModsRestartRpc = Rpc.make(WS_METHODS.modsRestart, {
   error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsModsPrepareForUpdateRpc = Rpc.make(WS_METHODS.modsPrepareForUpdate, {
+  payload: ModsPrepareForUpdateInput,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
 const WsScheduledTasksListWebhookDeliveriesRpc = Rpc.make(
   WS_METHODS.scheduledTasksListWebhookDeliveries,
   {
@@ -2742,6 +2749,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsModsOfferBuildRpc,
   WsModsPackBuildRpc,
   WsModsRestartRpc,
+  WsModsPrepareForUpdateRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
   WsServerReportClientActivityRpc,
