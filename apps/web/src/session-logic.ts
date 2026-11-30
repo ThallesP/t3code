@@ -268,6 +268,7 @@ const STANDALONE_V2_ITEM_TYPES = new Set<OrchestrationV2ProjectedTurnItem["item"
   "secret_request",
   "feedback_request",
   "mod_approval_request",
+  "handoff_request",
   "link_request",
   "subagent",
 ]);
@@ -279,6 +280,7 @@ const PERSISTENT_RESOURCE_V2_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"
   "secret_request",
   "feedback_request",
   "mod_approval_request",
+  "handoff_request",
   "link_request",
 ]);
 

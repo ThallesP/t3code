@@ -119,6 +119,10 @@
       "types": "./src/modApproval.ts",
       "default": "./src/modApproval.ts"
     },
+    "./handoff-request": {
+      "types": "./src/handoffRequest.ts",
+      "default": "./src/handoffRequest.ts"
+    },
     "./link-batch": {
       "types": "./src/linkBatch.ts",
       "default": "./src/linkBatch.ts"
