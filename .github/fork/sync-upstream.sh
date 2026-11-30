@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Merges the newest upstream nightly into this fork's `nightly` branch and pushes it, which starts
 # the Fork nightly workflow. Run it in a checkout of `nightly` that nothing else works in.
-# Prints one line only when a person has to step in: the merge needs conflicts resolved by hand.
+# Prints one line only when a person has to step in: the merge needs conflicts resolved by hand,
+# or the newest build of the branch failed.
 set -euo pipefail
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 
 upstream="${FORK_UPSTREAM_URL:-https://github.com/pingdotgg/t3code}"
 push_remote="${FORK_PUSH_REMOTE:-fork}"
+
+# Nothing else watches the builds, and a failed one means no release for that push.
+gh run list -R "$(git remote get-url "$push_remote")" --workflow fork-nightly.yml --branch nightly \
+  --status completed --limit 1 --json conclusion,headSha,url \
+  --jq '.[] | select(.conclusion == "failure") | "The fork nightly build of \(.headSha[0:10]) failed: \(.url)"' || true
 
 if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
   echo "The fork's nightly branch has an unfinished upstream merge in $PWD: resolve it, commit and push to $push_remote nightly."
