@@ -148,12 +148,12 @@ const make = Effect.gen(function* () {
   // Packs are deleted as they are downloaded; these are the ones nobody came for.
   yield* fs.remove(packs, { recursive: true, force: true }).pipe(Effect.ignore);
 
-  const named = (mods: ReadonlyArray<ModService.SavedModRecord>) =>
-    mods.map((mod) => ({
-      id: mod.metadata.id,
-      title: mod.metadata.title,
-      patchSha256: computeTextSha256(mod.patchDiff),
-    }));
+  const nameOf = (mod: ModService.SavedModRecord) => ({
+    id: mod.metadata.id,
+    title: mod.metadata.title,
+    patchSha256: computeTextSha256(mod.patchDiff),
+  });
+  const named = (mods: ReadonlyArray<ModService.SavedModRecord>) => mods.map(nameOf);
 
   const status: ModBuildTransfer["Service"]["status"] = Effect.gen(function* () {
     const snapshot = yield* modService.status();
@@ -170,6 +170,11 @@ const make = Effect.gen(function* () {
           }
         : {}),
       ...(needsRepair.length > 0 ? { needsRepair: named(needsRepair) } : {}),
+      saved: snapshot.mods.map((mod) => ({
+        ...nameOf(mod),
+        enabled: mod.metadata.enabled,
+        intent: mod.intent,
+      })),
     };
     if (applied === null || applied.baseVersion !== packageJson.version) {
       return {

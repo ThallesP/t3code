@@ -39,6 +39,17 @@ export const ModsStatusResult = Schema.Struct({
   ),
   /** Mods an update turned off because they no longer fit this version. */
   needsRepair: Schema.optionalKey(Schema.Array(ModName)),
+  /** Every saved mod, on or off. Absent on servers that cannot delete one. */
+  saved: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        ...ModName.fields,
+        enabled: Schema.Boolean,
+        /** What the mod changes, in the user's words. */
+        intent: Schema.String,
+      }),
+    ),
+  ),
 });
 export type ModsStatusResult = typeof ModsStatusResult.Type;
 

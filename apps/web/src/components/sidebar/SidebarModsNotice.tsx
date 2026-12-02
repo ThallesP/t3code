@@ -2,9 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
-import { readLocalApi } from "../../localApi";
 import {
-  deleteMods,
   dismissedModRepairsAtom,
   dismissModRepairs,
   modMachineStepsAtom,
@@ -12,6 +10,7 @@ import {
   modStatusesAtom,
   restartModMachines,
 } from "../../state/mods";
+import { useConfirmDeleteMods } from "../mods/useConfirmDeleteMods";
 import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { runningThreadCountAtom } from "./UpdateEverythingDialog";
@@ -56,17 +55,14 @@ export function SidebarModsNotice() {
   const deletable = useAtomValue(
     modsDeletableAtom([...new Set(repairs.map((mod) => mod.environmentId))].join("\n")),
   );
-  const deleteBroken = async () => {
-    const question =
+  const confirmDeleteMods = useConfirmDeleteMods();
+  const deleteBroken = () =>
+    confirmDeleteMods(
       broken.size === 1
         ? gt`Delete “${{ title: [...broken.values()][0] ?? "" }}”?`
-        : gt`Delete ${{ count: broken.size }} mods that no longer fit?`;
-    const confirmed = await readLocalApi()?.dialogs.confirm(
-      [question, gt`Saved changes move to T3 Code’s mods-removed folder.`].join("\n"),
-      { variant: "destructive" },
+        : gt`Delete ${{ count: broken.size }} mods that no longer fit?`,
+      repairs,
     );
-    if (confirmed === true) await deleteMods(repairs);
-  };
 
   return (
     <>

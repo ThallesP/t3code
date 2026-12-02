@@ -57,6 +57,8 @@ export const SETTINGS_DEVICE_ONLY_PATHS: ReadonlySet<string> = new Set([
   "/settings/connections",
   // Access picks its environment on the page itself.
   "/settings/access",
+  // Mods lists each machine's own on the page.
+  "/settings/mods",
   "/settings/about",
 ]);
 
