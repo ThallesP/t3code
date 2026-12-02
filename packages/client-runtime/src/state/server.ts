@@ -2154,6 +2154,15 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:mods:prepare-for-update",
       tag: WS_METHODS.modsPrepareForUpdate,
     }),
+    modsDelete: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:delete",
+      tag: WS_METHODS.modsDelete,
+    }),
+    modsStatusChanges: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:mods:status-changes",
+      tag: WS_METHODS.modsSubscribeStatus,
+      idleTtlMs: 0,
+    }),
     answerModApproval: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mod-approval:answer-request",
       tag: WS_METHODS.modApprovalAnswerRequest,

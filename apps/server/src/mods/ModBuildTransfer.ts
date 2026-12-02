@@ -1,5 +1,6 @@
 import {
   ModBuildInstallResult,
+  type ModsDeleteInput,
   type ModsOfferBuildInput,
   type ModsOfferBuildResult,
   type ModsPackBuildInput,
@@ -79,6 +80,9 @@ export class ModBuildTransfer extends Context.Service<
     readonly restart: Effect.Effect<void, ModsRequestError>;
     /** Starts building the applied mods for the version an update will install. */
     readonly prepareForUpdate: (input: ModsPrepareForUpdateInput) => Effect.Effect<void>;
+    readonly deleteMod: (input: ModsDeleteInput) => Effect.Effect<void, ModsRequestError>;
+    /** The status again after each change, so a change an agent made shows without asking. */
+    readonly statusChanges: Stream.Stream<ModsStatusResult>;
   }
 >()("t3/mods/ModBuildTransfer") {}
 
@@ -241,6 +245,14 @@ const make = Effect.gen(function* () {
         Effect.forkDetach,
       );
     }),
+    deleteMod: Effect.fn("ModBuildTransfer.deleteMod")(function* (input) {
+      yield* modService.deleteMod({ id: input.id }).pipe(Effect.mapError(requestFailed));
+    }),
+    statusChanges: modService.changes.pipe(
+      Stream.mapEffect(() => Effect.option(status)),
+      Stream.filter(Option.isSome),
+      Stream.map((answer) => answer.value),
+    ),
   });
 });
 

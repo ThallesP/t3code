@@ -83,6 +83,27 @@ const modDisableCommand = Command.make("disable", { baseDir: baseDirFlag }).pipe
   ),
 );
 
+const modDeleteCommand = Command.make("delete", {
+  baseDir: baseDirFlag,
+  id: Argument.String("id"),
+}).pipe(
+  Command.withDescription(
+    "Delete one saved mod. Its files move to mods-removed; a running mod needs `mod disable` first.",
+  ),
+  Command.withHandler(({ baseDir, id }) =>
+    withModService(baseDir, (mods) =>
+      Effect.gen(function* () {
+        const { removedTo } = yield* mods.deleteMod({ id });
+        yield* Console.log(
+          removedTo === null
+            ? `Deleted the workspace of mod "${id}".`
+            : `Deleted mod "${id}". Its files are in ${removedTo}.`,
+        );
+      }),
+    ),
+  ),
+);
+
 const modUpgradeCommand = Command.make("upgrade", {
   baseDir: baseDirFlag,
   source: sourceDirFlag,
@@ -146,6 +167,7 @@ export const modCommand = Command.make("mod").pipe(
   Command.withSubcommands([
     modStatusCommand,
     modDisableCommand,
+    modDeleteCommand,
     modUpgradeCommand,
     modExportCommand,
     modImportCommand,

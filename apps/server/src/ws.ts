@@ -2531,6 +2531,8 @@ export const layerWsRpc = (
         [WS_METHODS.modsPackBuild]: (input) => modBuildTransfer.packBuild(input),
         [WS_METHODS.modsRestart]: () => modBuildTransfer.restart,
         [WS_METHODS.modsPrepareForUpdate]: (input) => modBuildTransfer.prepareForUpdate(input),
+        [WS_METHODS.modsDelete]: (input) => modBuildTransfer.deleteMod(input),
+        [WS_METHODS.modsSubscribeStatus]: (_input) => modBuildTransfer.statusChanges,
         [WS_METHODS.scheduledTasksListWebhookDeliveries]: (input) =>
           Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
             Effect.andThen(scheduledTasks.listWebhookDeliveries(input)),

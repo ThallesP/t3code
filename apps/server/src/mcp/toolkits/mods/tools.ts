@@ -126,6 +126,21 @@ const ModRollbackTool = Tool.make("t3_mod_rollback", {
   }),
 }).annotate(Tool.Destructive, true);
 
+const ModDeleteTool = Tool.make("t3_mod_delete", {
+  ...shared,
+  description:
+    "Delete one mod for good, such as one that needs repair and the user no longer wants. Moves its saved files out and removes its workspace. A mod that is running must come out with t3_mod_rollback first.",
+  parameters: Schema.Struct({
+    id: Schema.String.annotate({ description: "The mod's id from t3_mod_status." }),
+  }),
+  success: Schema.Struct({
+    removedTo: Schema.NullOr(Schema.String).annotate({
+      description: "Where its saved files went, to restore by hand. Null if it was never saved.",
+    }),
+    workspaceRemoved: Schema.Boolean,
+  }),
+}).annotate(Tool.Destructive, true);
+
 const ModUpgradeCheckTool = Tool.make("t3_mod_upgrade_check", {
   ...shared,
   description:
@@ -156,5 +171,6 @@ export const ModsToolkit = Toolkit.make(
   ModStartTool,
   ModProposeTool,
   ModRollbackTool,
+  ModDeleteTool,
   ModUpgradeCheckTool,
 );

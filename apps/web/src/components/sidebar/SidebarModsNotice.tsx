@@ -2,10 +2,13 @@ import { useAtomValue } from "@effect/atom-react";
 import { useGT } from "gt-react";
 import { XIcon } from "lucide-react";
 
+import { readLocalApi } from "../../localApi";
 import {
+  deleteMods,
   dismissedModRepairsAtom,
   dismissModRepairs,
   modMachineStepsAtom,
+  modsDeletableAtom,
   modStatusesAtom,
   restartModMachines,
 } from "../../state/mods";
@@ -44,13 +47,26 @@ export function SidebarModsNotice() {
     )
     .map(([environmentId]) => environmentId);
   const running = useAtomValue(runningThreadCountAtom(waiting.join("\n")));
-  const broken = new Map(
-    machines.flatMap(([, status]) =>
-      (status.needsRepair ?? [])
-        .filter((mod) => !dismissed.includes(mod.id))
-        .map((mod) => [mod.id, mod.title] as const),
-    ),
+  const repairs = machines.flatMap(([environmentId, status]) =>
+    (status.needsRepair ?? [])
+      .filter((mod) => !dismissed.includes(mod.id))
+      .map((mod) => ({ environmentId, id: mod.id, title: mod.title })),
   );
+  const broken = new Map(repairs.map((mod) => [mod.id, mod.title]));
+  const deletable = useAtomValue(
+    modsDeletableAtom([...new Set(repairs.map((mod) => mod.environmentId))].join("\n")),
+  );
+  const deleteBroken = async () => {
+    const question =
+      broken.size === 1
+        ? gt`Delete “${{ title: [...broken.values()][0] ?? "" }}”?`
+        : gt`Delete ${{ count: broken.size }} mods that no longer fit?`;
+    const confirmed = await readLocalApi()?.dialogs.confirm(
+      [question, gt`Saved changes move to T3 Code’s mods-removed folder.`].join("\n"),
+      { variant: "destructive" },
+    );
+    if (confirmed === true) await deleteMods(repairs);
+  };
 
   return (
     <>
@@ -96,6 +112,15 @@ export function SidebarModsNotice() {
               ? gt`“${{ title: [...broken.values()][0] ?? "" }}” no longer fits this T3 Code version. Ask in a thread to repair it.`
               : gt`${{ count: broken.size }} of your mods no longer fit this T3 Code version. Ask in a thread to repair them.`}
           </span>
+          {deletable ? (
+            <button
+              type="button"
+              className="shrink-0 cursor-pointer underline decoration-current/60 underline-offset-3 hover:decoration-current"
+              onClick={() => void deleteBroken()}
+            >
+              {gt`Delete`}
+            </button>
+          ) : null}
           <button
             type="button"
             aria-label={gt`Dismiss`}

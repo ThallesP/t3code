@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 const DEV = EnvironmentId.make("environment:dev");
 const MAC = EnvironmentId.make("environment:mac");
 const NAS = EnvironmentId.make("environment:nas");
+const VPS = EnvironmentId.make("environment:vps");
 
 const state = vi.hoisted(() => ({
   machines: new Map<string, ModsStatusResult>(),
@@ -14,6 +15,8 @@ const state = vi.hoisted(() => ({
   log: [] as Array<string>,
   presentations: null as Atom.Writable<ReadonlyMap<string, unknown>> | null,
   desktopUpdate: null as Atom.Writable<unknown> | null,
+  /** What each machine sends when its mods change. */
+  pushes: new Map<string, Atom.Writable<unknown>>(),
 }));
 
 vi.mock("../i18n/messages", () => ({ m: (message: string) => message }));
@@ -45,15 +48,23 @@ vi.mock("./primaryEnvironment", async () => {
 vi.mock("./session", () => ({
   readPreparedConnection: (environmentId: string) => ({ httpBaseUrl: `${environmentId}|` }),
 }));
-vi.mock("./server", () => ({
-  serverEnvironment: {
-    modsStatus: "status",
-    modsOfferBuild: "offer",
-    modsPackBuild: "pack",
-    modsRestart: "restart",
-    modsPrepareForUpdate: "prepare",
-  },
-}));
+vi.mock("./server", async () => {
+  const { Atom } = await import("effect/reactivity");
+  return {
+    serverEnvironment: {
+      modsStatus: "status",
+      modsOfferBuild: "offer",
+      modsPackBuild: "pack",
+      modsRestart: "restart",
+      modsPrepareForUpdate: "prepare",
+      modsStatusChanges: ({ environmentId }: { environmentId: string }) => {
+        const pushes = state.pushes.get(environmentId) ?? Atom.make<unknown>(AsyncResult.initial());
+        state.pushes.set(environmentId, pushes);
+        return pushes;
+      },
+    },
+  };
+});
 vi.mock("@t3tools/client-runtime/state/assets", () => ({
   resolveAssetUrl: (base: string, path: string) => `${base}${path}`,
 }));
@@ -218,4 +229,36 @@ it("asks a machine running the user's mods to build them for an update once it i
   expect(state.log.filter((entry) => entry.startsWith("build ahead"))).toEqual([
     `build ahead for 1.0.1 on ${DEV}`,
   ]);
+});
+
+it("shows a change an agent made on a machine as soon as the machine sends it", async () => {
+  const { modStatusesAtom, startModSync } = await import("./mods");
+  const { appAtomRegistry } = await import("../rpc/atomRegistry");
+  const mod = { id: "hide-issue-button", title: "Hide the issue button", patchSha256: "a" };
+  const settled = { ...running(false), restartPending: false };
+  // Earlier tests' syncs already asked the other machines.
+  state.machines = new Map([[VPS, { ...settled, needsRepair: [mod] }]]);
+
+  startModSync();
+  appAtomRegistry.set(
+    state.presentations!,
+    new Map([
+      [
+        VPS,
+        {
+          connection: { phase: "connected" },
+          serverConfig: {
+            environment: { capabilities: { modBuildTransfer: true, modDelete: true } },
+          },
+        },
+      ],
+    ]),
+  );
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(appAtomRegistry.get(modStatusesAtom).get(VPS)?.needsRepair).toEqual([mod]);
+
+  // An agent deleted the mod; the page does not ask again by itself for a settled machine.
+  appAtomRegistry.set(state.pushes.get(VPS)!, AsyncResult.success(settled));
+
+  expect(appAtomRegistry.get(modStatusesAtom).get(VPS)?.needsRepair).toBeUndefined();
 });

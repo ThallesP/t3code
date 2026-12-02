@@ -20668,6 +20668,9 @@
   "4845d80ee1fe19a3": "Until it clears",
   "8ecce321b138f497": "For 1 hour",
   "ade891d044b9530c": "Until tomorrow",
+  "36b31f08cef700d2": ["Delete “", ["title"], "”?"],
+  "ede801912d5876f1": ["Delete ", ["count"], " mods that no longer fit?"],
+  "e17cd50f0e42ef32": "Saved changes move to T3 Code’s mods-removed folder.",
   "2dc35815f375f0e0": "Bringing your mods back after the update…",
   "85af7673e4984a41": "Switching to your mods…",
   "aa5cf997e934c37f": "Your mods switch on once running threads finish.",
@@ -20682,6 +20685,7 @@
     ["count"],
     " of your mods no longer fit this T3 Code version. Ask in a thread to repair them."
   ],
+  "dda0b75fc5854fda": "Delete",
   "7737f15cc36390b8": ", needs you",
   "47b0ec14afc8d78e": ", failed",
   "d65c42826207b5ea": ", done",

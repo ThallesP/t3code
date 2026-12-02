@@ -48,6 +48,12 @@ export const ModsPrepareForUpdateInput = Schema.Struct({
 });
 export type ModsPrepareForUpdateInput = typeof ModsPrepareForUpdateInput.Type;
 
+/** Deletes one saved mod. A mod in the build that runs is refused until mods are rolled back. */
+export const ModsDeleteInput = Schema.Struct({
+  id: Schema.String,
+});
+export type ModsDeleteInput = typeof ModsDeleteInput.Type;
+
 /** Sent to the machine that is to receive a build. */
 export const ModsOfferBuildInput = Schema.Struct({
   clientFiles: Schema.Array(Schema.String),

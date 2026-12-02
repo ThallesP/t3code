@@ -20844,6 +20844,9 @@
   "4845d80ee1fe19a3": "Tills det släpper",
   "8ecce321b138f497": "I 1 timme",
   "ade891d044b9530c": "Till i morgon",
+  "36b31f08cef700d2": ["Ta bort ”", ["title"], "”?"],
+  "ede801912d5876f1": ["Ta bort ", ["count"], " moddar som inte längre passar?"],
+  "e17cd50f0e42ef32": "Sparade ändringar flyttas till mappen mods-removed i T3 Code.",
   "2dc35815f375f0e0": "Dina moddar återställs efter uppdateringen …",
   "85af7673e4984a41": "Byter till dina moddar …",
   "aa5cf997e934c37f": "Dina moddar aktiveras när pågående trådar är klara.",
@@ -20858,6 +20861,7 @@
     ["count"],
     " av dina moddar passar inte längre den här versionen av T3 Code. Be i en tråd om att få dem lagade."
   ],
+  "dda0b75fc5854fda": "Ta bort",
   "7737f15cc36390b8": ", behöver dig",
   "47b0ec14afc8d78e": ", misslyckades",
   "d65c42826207b5ea": ", klar",

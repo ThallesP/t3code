@@ -21053,6 +21053,9 @@
   "4845d80ee1fe19a3": "Jusqu’à résolution",
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
+  "36b31f08cef700d2": ["Supprimer « ", ["title"], " » ?"],
+  "ede801912d5876f1": ["Supprimer ", ["count"], " mods qui ne sont plus compatibles ?"],
+  "e17cd50f0e42ef32": "Les modifications enregistrées sont déplacées dans le dossier mods-removed de T3 Code.",
   "2dc35815f375f0e0": "Restauration de vos mods après la mise à jour…",
   "85af7673e4984a41": "Passage à vos mods…",
   "aa5cf997e934c37f": "Vos mods s’activent dès que les fils en cours sont terminés.",
@@ -21067,6 +21070,7 @@
     ["count"],
     " de vos mods ne sont plus compatibles avec cette version de T3 Code. Demandez dans un fil de les réparer."
   ],
+  "dda0b75fc5854fda": "Supprimer",
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",

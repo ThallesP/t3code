@@ -20927,6 +20927,9 @@
   "4845d80ee1fe19a3": "Hasta que se resuelva",
   "8ecce321b138f497": "Durante 1 hora",
   "ade891d044b9530c": "Hasta mañana",
+  "36b31f08cef700d2": ["¿Eliminar «", ["title"], "»?"],
+  "ede801912d5876f1": ["¿Eliminar ", ["count"], " mods que ya no encajan?"],
+  "e17cd50f0e42ef32": "Los cambios guardados se mueven a la carpeta mods-removed de T3 Code.",
   "2dc35815f375f0e0": "Recuperando tus mods tras la actualización…",
   "85af7673e4984a41": "Cambiando a tus mods…",
   "aa5cf997e934c37f": "Tus mods se activan cuando terminen los hilos en ejecución.",
@@ -20941,6 +20944,7 @@
     ["count"],
     " de tus mods ya no encajan con esta versión de T3 Code. Pide en un hilo que los reparen."
   ],
+  "dda0b75fc5854fda": "Eliminar",
   "7737f15cc36390b8": ", te necesita",
   "47b0ec14afc8d78e": ", con errores",
   "d65c42826207b5ea": ", terminado",

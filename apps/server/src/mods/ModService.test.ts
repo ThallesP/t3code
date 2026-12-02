@@ -11,9 +11,11 @@ import {
   writeRuntimeOverridePointer,
 } from "@t3tools/shared/runtimeOverride";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Stream from "effect/Stream";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 
 import * as ServerConfig from "../config.ts";
@@ -426,6 +428,74 @@ describe("ModService", () => {
             [MOD_ID, false],
             ["wake-on-pr", true],
           ],
+        );
+      }).pipe(Effect.provide(makeLayer("/tmp"))),
+    ),
+  );
+
+  it.live("deletes a mod that is not running, keeping its files, and says so to listeners", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const repoDir = yield* initTestRepo();
+        const modService = yield* ModService.ModService;
+        const paths = modsPaths((yield* ServerConfig.ServerConfig).stateDir);
+
+        const { preview } = yield* proposeKeepSettled(repoDir);
+        yield* modService.activateBuild({
+          buildId: preview.buildId,
+          expectedArtifactSha256: preview.artifactSha256,
+        });
+        const running = yield* modService
+          .deleteMod({ id: MOD_ID, sourceDir: repoDir })
+          .pipe(Effect.flip);
+        assert.equal(running.stage, "validation");
+        assert.include(running.reason, "Roll back first");
+        assert.lengthOf(yield* modService.listMods(), 1);
+
+        yield* modService.disableAll();
+        const announced = yield* modService.changes.pipe(
+          Stream.take(1),
+          Stream.runDrain,
+          Effect.forkScoped({ startImmediately: true }),
+        );
+        const deleted = yield* modService.deleteMod({ id: MOD_ID, sourceDir: repoDir });
+        yield* Fiber.join(announced);
+
+        assert.equal(deleted.removedTo, path.join(paths.removedDir, MOD_ID));
+        assert.isEmpty(yield* modService.listMods());
+        assert.include(
+          yield* fs.readFileString(path.join(paths.removedDir, MOD_ID, "patch.diff")),
+          "+export const keepScheduledSettled = true;",
+        );
+        const missing = yield* modService
+          .deleteMod({ id: MOD_ID, sourceDir: repoDir })
+          .pipe(Effect.flip);
+        assert.include(missing.reason, "was not found");
+      }).pipe(Effect.provide(makeLayer("/tmp"))),
+    ),
+  );
+
+  it.live("deletes the workspace of a mod that was started and never applied", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const repoDir = yield* initTestRepo();
+        const modService = yield* ModService.ModService;
+        const workspace = yield* modService.startWorkspace({
+          id: MOD_ID,
+          sourceDir: repoDir,
+          builder: fakeBuilder,
+        });
+
+        const deleted = yield* modService.deleteMod({ id: MOD_ID, sourceDir: repoDir });
+
+        assert.deepEqual(deleted, { removedTo: null, workspaceRemoved: true });
+        assert.isFalse(yield* fs.exists(workspace.workspaceDir));
+        assert.notInclude(
+          yield* runGit(repoDir, ["worktree", "list", "--porcelain"]),
+          workspace.workspaceDir,
         );
       }).pipe(Effect.provide(makeLayer("/tmp"))),
     ),

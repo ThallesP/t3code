@@ -481,6 +481,7 @@ import {
   ModApprovalRequestError,
 } from "./modApproval.ts";
 import {
+  ModsDeleteInput,
   ModsOfferBuildInput,
   ModsOfferBuildResult,
   ModsPackBuildInput,
@@ -701,6 +702,8 @@ export const WS_METHODS = {
   modsPackBuild: "mods.packBuild",
   modsRestart: "mods.restart",
   modsPrepareForUpdate: "mods.prepareForUpdate",
+  modsDelete: "mods.delete",
+  modsSubscribeStatus: "mods.subscribeStatus",
   guestShareCreate: "guestShare.create",
   scheduledTasksListWebhookDeliveries: "scheduledTasks.listWebhookDeliveries",
   scheduledTasksGetWebhookDelivery: "scheduledTasks.getWebhookDelivery",
@@ -2621,6 +2624,19 @@ const WsModsPrepareForUpdateRpc = Rpc.make(WS_METHODS.modsPrepareForUpdate, {
   error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
 });
 
+const WsModsDeleteRpc = Rpc.make(WS_METHODS.modsDelete, {
+  payload: ModsDeleteInput,
+  error: Schema.Union([ModsRequestError, EnvironmentAuthorizationError]),
+});
+
+/** Sends the mods status again each time it changes, whoever changed it. */
+const WsModsSubscribeStatusRpc = Rpc.make(WS_METHODS.modsSubscribeStatus, {
+  payload: Schema.Struct({}),
+  success: ModsStatusResult,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
 const WsScheduledTasksListWebhookDeliveriesRpc = Rpc.make(
   WS_METHODS.scheduledTasksListWebhookDeliveries,
   {
@@ -2770,6 +2786,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsModsPackBuildRpc,
   WsModsRestartRpc,
   WsModsPrepareForUpdateRpc,
+  WsModsDeleteRpc,
+  WsModsSubscribeStatusRpc,
   WsScheduledTasksListWebhookDeliveriesRpc,
   WsScheduledTasksGetWebhookDeliveryRpc,
   WsServerReportClientActivityRpc,

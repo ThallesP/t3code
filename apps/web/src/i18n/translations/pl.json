@@ -22472,6 +22472,9 @@
   "4845d80ee1fe19a3": "Do ustąpienia problemu",
   "8ecce321b138f497": "Na 1 godzinę",
   "ade891d044b9530c": "Do jutra",
+  "36b31f08cef700d2": ["Usunąć „", ["title"], "”?"],
+  "ede801912d5876f1": ["Usunąć mody, które już nie pasują (", ["count"], ")?"],
+  "e17cd50f0e42ef32": "Zapisane zmiany trafią do folderu mods-removed w T3 Code.",
   "2dc35815f375f0e0": "Bringing your mods back after the update…",
   "85af7673e4984a41": "Switching to your mods…",
   "aa5cf997e934c37f": "Your mods switch on once running threads finish.",
@@ -22486,6 +22489,7 @@
     ["count"],
     " of your mods no longer fit this T3 Code version. Ask in a thread to repair them."
   ],
+  "dda0b75fc5854fda": "Usuń",
   "7737f15cc36390b8": ", potrzebuje Ciebie",
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",

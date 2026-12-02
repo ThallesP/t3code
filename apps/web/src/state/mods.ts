@@ -1,5 +1,5 @@
-import type { EnvironmentId, ModsStatusResult } from "@t3tools/contracts";
-import { ModBuildInstallResult } from "@t3tools/contracts";
+import type { ModsStatusResult } from "@t3tools/contracts";
+import { EnvironmentId, ModBuildInstallResult } from "@t3tools/contracts";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   type AtomCommand,
@@ -128,17 +128,54 @@ async function run<W, A, E>(
 async function refreshModStatus(environmentId: EnvironmentId): Promise<ModsStatusResult | null> {
   const status = await run(serverEnvironment.modsStatus, { environmentId, input: {} });
   if (!status.ok) return null;
-  const next = new Map(appAtomRegistry.get(modStatusesAtom));
-  next.set(environmentId, status.value);
-  appAtomRegistry.set(modStatusesAtom, next);
+  setEntry(modStatusesAtom, environmentId, status.value);
   return status.value;
 }
 
+const capabilitiesOf = (environmentId: EnvironmentId) =>
+  appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)?.serverConfig
+    ?.environment.capabilities;
+
 /** True for a machine that can take a copy of a build: connected, and new enough to. */
 function takesModBuilds(environmentId: EnvironmentId): boolean {
-  return (
-    appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)?.serverConfig
-      ?.environment.capabilities.modBuildTransfer === true
+  return capabilitiesOf(environmentId)?.modBuildTransfer === true;
+}
+
+/** True for a machine that can delete a mod, and tells this app when its mods change. */
+function deletesMods(environmentId: EnvironmentId): boolean {
+  return capabilitiesOf(environmentId)?.modDelete === true;
+}
+
+/** True when this app may delete mods on each of `environmentIds`, one per line. */
+export const modsDeletableAtom = Atom.family((environmentIds: string) =>
+  Atom.make((get) => {
+    const ids = environmentIds
+      .split("\n")
+      .filter((id) => id !== "")
+      .map((id) => EnvironmentId.make(id));
+    const presentations = get(environmentPresentations.presentationsAtom);
+    return (
+      ids.length > 0 &&
+      ids.every(
+        (id) =>
+          presentations.get(id)?.serverConfig?.environment.capabilities.modDelete === true &&
+          get(serverEnvironment.modsDelete.permissionAtom(id)),
+      )
+    );
+  }).pipe(Atom.withLabel(`web-mods:deletable:${environmentIds}`)),
+);
+
+/** Deletes each mod on its machine. Each machine sends its new status once it is done. */
+export async function deleteMods(
+  targets: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: string }>,
+): Promise<void> {
+  await Promise.all(
+    targets.map(({ environmentId, id }) =>
+      runAtomCommand(appAtomRegistry, serverEnvironment.modsDelete, {
+        environmentId,
+        input: { id },
+      }),
+    ),
   );
 }
 
@@ -345,13 +382,30 @@ const unsettled = (status: ModsStatusResult) =>
 
 /**
  * Asks each machine what it has applied once it is connected, and again after it reconnects.
- * One that is not settled yet, as after an update, is asked again until it is.
+ * One that is not settled yet, as after an update, is asked again until it is. A machine that
+ * tells this app when its mods change, as when an agent deletes one, is followed as well.
  */
 export function startModSync(): void {
   const asked = new Map<EnvironmentId, ReturnType<typeof setTimeout> | null>();
+  const followed = new Map<EnvironmentId, () => void>();
   const forget = (environmentId: EnvironmentId) => {
     clearTimeout(asked.get(environmentId) ?? undefined);
     asked.delete(environmentId);
+    followed.get(environmentId)?.();
+    followed.delete(environmentId);
+  };
+  const settle = (environmentId: EnvironmentId, status: ModsStatusResult) => {
+    // Its interface changes without this page asking when it rebuilds or restarts by itself.
+    if (environmentId === appAtomRegistry.get(localEnvironmentIdAtom)) {
+      void reloadWhenInterfaceChanges(0);
+    }
+    // A check already scheduled asks again by itself.
+    if (!unsettled(status) || asked.get(environmentId)) return;
+    void catchUp(environmentId, status);
+    asked.set(
+      environmentId,
+      setTimeout(() => ask(environmentId), SETTLE_POLL_MS),
+    );
   };
   const ask = (environmentId: EnvironmentId) => {
     asked.set(environmentId, null);
@@ -359,18 +413,18 @@ export function startModSync(): void {
       if (!asked.has(environmentId)) return;
       // Not connected far enough yet: the next change to the list asks again.
       if (status === null) return forget(environmentId);
-      // Its interface changes without this page asking when it rebuilds or restarts by itself.
-      if (environmentId === appAtomRegistry.get(localEnvironmentIdAtom)) {
-        void reloadWhenInterfaceChanges(0);
-      }
-      if (!unsettled(status)) return;
-      void catchUp(environmentId, status);
-      asked.set(
-        environmentId,
-        setTimeout(() => ask(environmentId), SETTLE_POLL_MS),
-      );
+      settle(environmentId, status);
     });
   };
+  const follow = (environmentId: EnvironmentId) =>
+    appAtomRegistry.subscribe(
+      serverEnvironment.modsStatusChanges({ environmentId, input: {} }),
+      (result) => {
+        if (!AsyncResult.isSuccess(result) || !asked.has(environmentId)) return;
+        setEntry(modStatusesAtom, environmentId, result.value);
+        settle(environmentId, result.value);
+      },
+    );
   appAtomRegistry.subscribe(
     environmentPresentations.presentationsAtom,
     (presentations) => {
@@ -382,6 +436,7 @@ export function startModSync(): void {
         if (asked.has(environmentId) || !takesModBuilds(environmentId)) continue;
         if (readPreparedConnection(environmentId) === null) continue;
         ask(environmentId);
+        if (deletesMods(environmentId)) followed.set(environmentId, follow(environmentId));
       }
     },
     { immediate: true },

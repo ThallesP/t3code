@@ -110,6 +110,8 @@ export function modsPaths(stateDir: string) {
     buildsDir: NodePath.join(modsDir, "builds"),
     logsDir: NodePath.join(modsDir, "logs"),
     sourceDir: NodePath.join(modsDir, "source"),
+    /** Where a deleted mod's saved files go, so a mistaken delete can be undone by hand. */
+    removedDir: NodePath.join(stateDir, "mods-removed"),
   };
 }
 

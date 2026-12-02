@@ -21015,6 +21015,9 @@
   "4845d80ee1fe19a3": "Bis es behoben ist",
   "8ecce321b138f497": "Für 1 Stunde",
   "ade891d044b9530c": "Bis morgen",
+  "36b31f08cef700d2": ["„", ["title"], "“ löschen?"],
+  "ede801912d5876f1": [["count"], " Mods löschen, die nicht mehr passen?"],
+  "e17cd50f0e42ef32": "Gespeicherte Änderungen werden in den Ordner mods-removed von T3 Code verschoben.",
   "2dc35815f375f0e0": "Deine Mods werden nach dem Update wiederhergestellt …",
   "85af7673e4984a41": "Wechsel zu deinen Mods …",
   "aa5cf997e934c37f": "Deine Mods werden aktiv, sobald laufende Threads fertig sind.",
@@ -21029,6 +21032,7 @@
     ["count"],
     " deiner Mods passen nicht mehr zu dieser T3 Code-Version. Bitte in einem Thread darum, sie zu reparieren."
   ],
+  "dda0b75fc5854fda": "Löschen",
   "7737f15cc36390b8": ", braucht dich",
   "47b0ec14afc8d78e": ", fehlgeschlagen",
   "d65c42826207b5ea": ", fertig",

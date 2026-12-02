@@ -28,6 +28,7 @@ import {
   writePreparedRuntimeOverride,
   writeRuntimeOverridePointer,
 } from "@t3tools/shared/runtimeOverride";
+import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as DateTime from "effect/DateTime";
@@ -39,6 +40,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
+import * as PubSub from "effect/PubSub";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
@@ -285,6 +287,12 @@ export interface PrepareModCandidateInput {
   readonly builder?: ModBuilder | undefined;
 }
 
+export interface DeletedMod {
+  /** Where the saved files went. Null for a mod that only ever had a workspace. */
+  readonly removedTo: string | null;
+  readonly workspaceRemoved: boolean;
+}
+
 export interface ModUpgradeCheckEntry {
   readonly id: string;
   readonly title: string;
@@ -348,6 +356,16 @@ export class ModService extends Context.Service<
       readonly id: string;
       readonly enabled: boolean;
     }) => Effect.Effect<void, ModServiceError>;
+    /**
+     * Moves a mod's saved files to the removed mods and deletes its workspace and unapplied
+     * builds. Refuses a mod in the build that runs: rolling back is how that one comes out.
+     */
+    readonly deleteMod: (input: {
+      readonly id: string;
+      readonly sourceDir?: string | undefined;
+    }) => Effect.Effect<DeletedMod, ModServiceError>;
+    /** Emits after each change to the saved mods or the applied build. */
+    readonly changes: Stream.Stream<void>;
     /** What another machine needs to know to take over a build that was made here. */
     readonly describeBuild: (input: {
       readonly buildId: string;
@@ -500,6 +518,7 @@ const make = Effect.gen(function* () {
   const rebuilding = yield* Ref.make(false);
   const preparing = yield* Ref.make<ReadonlyArray<string>>([]);
   const rebuildFailure = yield* Ref.make<string | null>(null);
+  const changed = yield* PubSub.sliding<void>(1);
 
   const closeScope = (scope: Scope.Closeable) => Scope.close(scope, Exit.void).pipe(Effect.ignore);
 
@@ -681,6 +700,20 @@ const make = Effect.gen(function* () {
     return { dir: managedDir, ref: tag } satisfies ModSource;
   });
 
+  /** The checkout mods are made from, if this machine has one. Never downloads it. */
+  const localSourceDir = Effect.fn("ModService.localSourceDir")(function* (
+    explicitSourceDir?: string,
+  ) {
+    const requested = explicitSourceDir?.trim() || hostEnv.T3CODE_MOD_SOURCE_DIR?.trim();
+    if (requested) return Option.some(path.resolve(requested));
+    const running = yield* findAncestor(import.meta.dirname, isT3CodeCheckout);
+    if (Option.isSome(running)) return running;
+    if (!(yield* exists(path.join(paths.sourceDir, ".git")))) return Option.none<string>();
+    return Option.some(
+      yield* fs.realPath(paths.sourceDir).pipe(Effect.orElseSucceed(() => paths.sourceDir)),
+    );
+  });
+
   /** The commit candidates start from: the release tag, or the checkout exactly as it is. */
   const resolveBaseCommit = Effect.fn("ModService.resolveBaseCommit")(function* (
     source: ModSource,
@@ -751,7 +784,7 @@ const make = Effect.gen(function* () {
   });
 
   // Beside the checkout: installs hardlink from one package store only within a filesystem.
-  const worktreesRoot = (source: ModSource) =>
+  const worktreesRoot = (source: Pick<ModSource, "dir">) =>
     path.join(path.dirname(source.dir), `${path.basename(source.dir)}${SOURCE_WORKTREES_SUFFIX}`);
 
   const ensureWorktree = Effect.fn("ModService.ensureWorktree")(function* (
@@ -1269,7 +1302,8 @@ const make = Effect.gen(function* () {
     return { worktreeDir, env, installDependencies };
   });
 
-  const workspaceDirFor = (source: ModSource, id: string) => path.join(worktreesRoot(source), id);
+  const workspaceDirFor = (source: Pick<ModSource, "dir">, id: string) =>
+    path.join(worktreesRoot(source), id);
 
   const startWorkspace: ModService["Service"]["startWorkspace"] = Effect.fn(
     "ModService.startWorkspace",
@@ -1856,6 +1890,77 @@ const make = Effect.gen(function* () {
     },
   );
 
+  const deleteMod: ModService["Service"]["deleteMod"] = Effect.fn("ModService.deleteMod")(
+    function* ({ id, sourceDir }) {
+      if (!isValidModId(id)) {
+        return yield* new ModServiceError({
+          stage: "validation",
+          reason: `Invalid mod id "${id}". Use lowercase letters, digits, and hyphens.`,
+        });
+      }
+      const applied = readRuntimeOverridePointer(config.stateDir);
+      if (applied?.baseVersion === currentVersion && applied.mods.some((mod) => mod.id === id)) {
+        return yield* new ModServiceError({
+          stage: "validation",
+          reason: `Mod "${id}" is in the T3 Code now running. Roll back first, which turns every mod off and keeps them saved, then delete it.`,
+        });
+      }
+      const savedDir = path.join(paths.patchesDir, id);
+      const source = Option.getOrNull(yield* localSourceDir(sourceDir));
+      const workspace =
+        source === null ? null : { source, dir: workspaceDirFor({ dir: source }, id) };
+      const hasSaved = yield* exists(savedDir);
+      const hasWorkspace = workspace !== null && (yield* exists(workspace.dir));
+      if (!hasSaved && !hasWorkspace) {
+        return yield* new ModServiceError({
+          stage: "validation",
+          reason: `Mod "${id}" was not found.`,
+        });
+      }
+
+      // An earlier mod deleted under the same id keeps its files.
+      const removedTo = !hasSaved
+        ? null
+        : (yield* exists(path.join(paths.removedDir, id)))
+          ? path.join(paths.removedDir, `${id}-${yield* Clock.currentTimeMillis}`)
+          : path.join(paths.removedDir, id);
+      if (removedTo !== null) {
+        yield* fs
+          .makeDirectory(paths.removedDir, { recursive: true })
+          .pipe(
+            Effect.andThen(fs.rename(savedDir, removedTo)),
+            Effect.mapError(failAs("storage", `Could not move mod "${id}" out of the saved mods.`)),
+          );
+      }
+
+      // A build made ahead of an update would bring the mod back with it.
+      const prepared = readPreparedRuntimeOverride(config.stateDir);
+      if (prepared?.pointer.mods.some((mod) => mod.id === id)) {
+        clearPreparedRuntimeOverride(config.stateDir);
+        yield* removeBuild(prepared.pointer.buildId);
+      }
+      const builds = yield* fs.readDirectory(paths.buildsDir).pipe(Effect.orElseSucceed(() => []));
+      yield* Effect.forEach(
+        builds,
+        (entry) =>
+          readManifest(entry).pipe(
+            Effect.flatMap((manifest) =>
+              manifest.proposedModId === id ? removeBuild(entry) : Effect.void,
+            ),
+            Effect.ignore,
+          ),
+        { discard: true },
+      );
+
+      if (workspace !== null && hasWorkspace) {
+        yield* git(workspace.source, ["worktree", "remove", "--force", workspace.dir]);
+        yield* fs.remove(workspace.dir, { recursive: true, force: true }).pipe(Effect.ignore);
+        yield* git(workspace.source, ["worktree", "prune"]);
+      }
+      return { removedTo, workspaceRemoved: hasWorkspace };
+    },
+  );
+
   // The installed T3 Code: its own interface, native helper and native packages.
   const stockDir =
     claimedRuntimeOverride()?.stockDir ??
@@ -2282,11 +2387,8 @@ const make = Effect.gen(function* () {
   );
 
   // A machine that only ever received builds has no source, and maybe no tools to build one.
-  const buildsModsHere = Effect.fn("ModService.buildsModsHere")(function* (sourceDir?: string) {
-    if (sourceDir?.trim() || hostEnv.T3CODE_MOD_SOURCE_DIR?.trim()) return true;
-    if (Option.isSome(yield* findAncestor(import.meta.dirname, isT3CodeCheckout))) return true;
-    return yield* exists(path.join(paths.sourceDir, ".git"));
-  });
+  const buildsModsHere = (sourceDir?: string) =>
+    localSourceDir(sourceDir).pipe(Effect.map(Option.isSome));
 
   const modKey = (mod: SavedModRecord) => `${mod.metadata.id}:${computeTextSha256(mod.patchDiff)}`;
 
@@ -2594,24 +2696,34 @@ const make = Effect.gen(function* () {
     }).pipe(Effect.ensuring(Ref.update(preparing, (keys) => keys.filter((kept) => kept !== key))));
   });
 
+  const announceChange =
+    <Args extends ReadonlyArray<unknown>, A, E>(
+      operation: (...args: Args) => Effect.Effect<A, E>,
+    ) =>
+    // Also after a failure: one can stop partway, after it already changed something.
+    (...args: Args) =>
+      operation(...args).pipe(Effect.ensuring(PubSub.publish(changed, undefined)));
+
   return ModService.of({
     status,
     listMods,
     startWorkspace,
     prepareCandidate,
     previewCandidate,
-    activateBuild,
+    activateBuild: announceChange(activateBuild),
     discardCandidate,
-    disableAll,
-    setModEnabled,
+    disableAll: announceChange(disableAll),
+    setModEnabled: announceChange(setModEnabled),
+    deleteMod: announceChange(deleteMod),
+    changes: Stream.fromPubSub(changed),
     describeBuild,
     missingClientFiles,
     packBuild,
-    installBuild,
+    installBuild: announceChange(installBuild),
     exportMod,
-    importMod,
+    importMod: announceChange(importMod),
     checkUpgrade,
-    rebuildAfterUpdate,
+    rebuildAfterUpdate: announceChange(rebuildAfterUpdate),
     prepareForUpdate,
   });
 });

@@ -161,6 +161,12 @@ export const layer = McpToolAccess.toLayer(ModsToolkit, {
       return { disabled: true, restartRequired };
     }),
   ),
+  t3_mod_delete: McpToolAccess.writesEnvironment(({ id }) =>
+    Effect.gen(function* () {
+      const modService = yield* ModService.ModService;
+      return yield* modService.deleteMod({ id }).pipe(Effect.mapError(toMcpFailure));
+    }),
+  ),
   t3_mod_upgrade_check: McpToolAccess.reads(() =>
     Effect.gen(function* () {
       const modService = yield* ModService.ModService;
