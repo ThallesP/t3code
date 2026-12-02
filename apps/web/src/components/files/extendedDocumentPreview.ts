@@ -92,10 +92,10 @@ function odfStyleHidden(
   }
   return undefined;
 }
-// Writer saves bold, italic, underline and strikethrough as character style properties, like RTF's \b, \i, \ul and \strike.
-function odfStyleMarks(styles: Map<string, XmlNode>, name = "") {
+// Writer saves bold, italic, underline and strikethrough as character or paragraph style properties, like RTF's \b, \i, \ul and \strike.
+function odfStyleMarks(styles: Map<string, XmlNode>, family: "text" | "paragraph", name = "") {
   const found: Partial<Record<string, string>> = {};
-  let style = styles.get(`auto\ntext\n${name}`) ?? styles.get(`common\ntext\n${name}`);
+  let style = styles.get(`auto\n${family}\n${name}`) ?? styles.get(`common\n${family}\n${name}`);
   for (const seen = new Set<XmlNode>(); style && !seen.has(style);) {
     seen.add(style);
     const properties = find(style, "style:text-properties")[0]?.attrs ?? {};
@@ -106,7 +106,7 @@ function odfStyleMarks(styles: Map<string, XmlNode>, name = "") {
       "style:text-line-through-style",
     ])
       found[key] ??= properties[key]?.trim();
-    style = styles.get(`common\ntext\n${style.attrs["style:parent-style-name"] ?? ""}`);
+    style = styles.get(`common\n${family}\n${style.attrs["style:parent-style-name"] ?? ""}`);
   }
   const on = (key: string) => !!found[key] && found[key] !== "none" && found[key] !== "normal";
   const marks = [
@@ -288,8 +288,12 @@ async function odfHtml(
     Number.isSafeInteger(level) && level >= 1 ? `h${Math.min(level, 6)}` : tags[node.name];
   if (!tag || (tag === "span" && childHidden)) return children;
   const { marks, normalWeight, normalStyle } =
-    node.name === "text:span"
-      ? odfStyleMarks(listStyles, node.attrs["text:style-name"])
+    node.name === "text:span" || node.name === "text:p"
+      ? odfStyleMarks(
+          listStyles,
+          node.name === "text:p" ? "paragraph" : "text",
+          node.attrs["text:style-name"],
+        )
       : { marks: [], normalWeight: false, normalStyle: false };
   const content = marks.reduceRight((html, mark) => `<${mark}>${html}</${mark}>`, children);
   const count =
@@ -504,31 +508,28 @@ export async function openDocument(
   const pages = kind === "odp" ? find(root, "draw:page") : find(root, "office:text");
   if (!pages.length || pages.length > 500) throw new PreviewError({ code: "odf-page-count" });
   const listStyles = new Map<string, XmlNode>();
-  if (find(root, "text:list").length || kind === "odt") {
-    // Named styles live in styles.xml; it only decides numbering and hidden text, so a bad part loses both.
-    let named: XmlNode[] = [];
-    const styles = await archive.file("styles.xml")?.async("uint8array");
-    try {
-      if (styles?.length)
-        named = find(parseXml(officeXmlDecoder(styles).decode(styles)), "office:styles");
-    } catch (cause) {
-      if (!isPreviewError(cause) && !(cause instanceof RangeError)) throw cause;
-    }
-    for (const style of [...named, root].flatMap((part) =>
-      find(part, "text:list-style", "office:body"),
-    ))
-      if (style.attrs["style:name"]) listStyles.set(style.attrs["style:name"], style);
-    if (kind === "odt")
-      for (const [prefix, part] of [
-        ...named.map((part) => ["common", part] as const),
-        ["auto", root] as const,
-      ])
-        for (const style of find(part, "style:style", "office:body")) {
-          const family = style.attrs["style:family"];
-          if ((family === "text" || family === "paragraph") && style.attrs["style:name"])
-            listStyles.set(`${prefix}\n${family}\n${style.attrs["style:name"]}`, style);
-        }
+  // Named styles live in styles.xml; it only decides numbering, marks and hidden text, so a bad part loses them.
+  let named: XmlNode[] = [];
+  const styles = await archive.file("styles.xml")?.async("uint8array");
+  try {
+    if (styles?.length)
+      named = find(parseXml(officeXmlDecoder(styles).decode(styles)), "office:styles");
+  } catch (cause) {
+    if (!isPreviewError(cause) && !(cause instanceof RangeError)) throw cause;
   }
+  for (const style of [...named, root].flatMap((part) =>
+    find(part, "text:list-style", "office:body"),
+  ))
+    if (style.attrs["style:name"]) listStyles.set(style.attrs["style:name"], style);
+  for (const [prefix, part] of [
+    ...named.map((part) => ["common", part] as const),
+    ["auto", root] as const,
+  ])
+    for (const style of find(part, "style:style", "office:body")) {
+      const family = style.attrs["style:family"];
+      if ((family === "text" || family === "paragraph") && style.attrs["style:name"])
+        listStyles.set(`${prefix}\n${family}\n${style.attrs["style:name"]}`, style);
+    }
   const rendered = [];
   for (const page of pages) {
     const html = await odfHtml(page, archive, listStyles);
