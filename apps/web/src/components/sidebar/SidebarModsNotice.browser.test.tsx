@@ -57,12 +57,16 @@ const rebuilt: ModsStatusResult = {
   restartPending: true,
 };
 
-function show(statuses: ReadonlyArray<readonly [string, ModsStatusResult]>, running = 0) {
+function show(
+  statuses: ReadonlyArray<readonly [string, ModsStatusResult]>,
+  running = 0,
+  locale?: string,
+) {
   state.statuses = new Map(statuses);
   state.running = running;
   state.restart.mockClear();
   state.dismiss.mockClear();
-  return render(<SidebarModsNotice />);
+  return render(<SidebarModsNotice />, locale === undefined ? {} : { locale });
 }
 
 it("says nothing while every machine runs its mods", async () => {
@@ -102,4 +106,9 @@ it("names a mod the update broke, until it is dismissed", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
   expect(state.dismiss).toHaveBeenCalledWith(["hide-issues"]);
+});
+
+it("names the broken mod in the language on screen", async () => {
+  await using screen = await show([[DEV, { ...stock, needsRepair: [mod] }]], 0, "pt-BR");
+  expect(screen.container.textContent).toContain("“Hide the Issues button” não se encaixa mais");
 });

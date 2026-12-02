@@ -1,5 +1,5 @@
 import type { EnvironmentId, ModsStatusResult } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
+import { T, useGT, plural, part } from "gt-react";
 import { useRef } from "react";
 
 import type { ModMachineStep } from "../../state/mods";
@@ -66,10 +66,13 @@ export function ModApplyDialog(props: {
       >
         <AlertDialogHeader className="shrink-0">
           <AlertDialogTitle>
-            {gt(
-              "{count, plural, one {Apply to {count} machine?} other {Apply to {count} machines?}}",
+            {gt`${plural(
               { count: chosen.length },
-            )}
+              {
+                one: part`Apply to ${{ count: chosen.length }} machine?`,
+                other: part`Apply to ${{ count: chosen.length }} machines?`,
+              },
+            )}`}
           </AlertDialogTitle>
           <AlertDialogDescription>{props.title}</AlertDialogDescription>
         </AlertDialogHeader>
@@ -117,7 +120,7 @@ export function ModApplyDialog(props: {
                       {!machine.connected && !machine.home ? (
                         <T>Offline</T>
                       ) : machine.otherVersion !== null ? (
-                        gt("Runs {version}, update it first", { version: machine.otherVersion })
+                        gt`Runs ${{ version: machine.otherVersion }}, update it first`
                       ) : !gets ? (
                         <T>Left out</T>
                       ) : props.restarts ? (
@@ -155,7 +158,7 @@ export function ModApplyDialog(props: {
             <T>Cancel</T>
           </AlertDialogClose>
           <Button onClick={props.onConfirm}>
-            {props.restarts ? gt("Apply and restart") : gt("Apply")}
+            {props.restarts ? gt`Apply and restart` : gt`Apply`}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>

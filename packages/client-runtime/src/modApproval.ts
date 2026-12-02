@@ -1,5 +1,5 @@
 import { mFallback, msg } from "gt-i18n";
-import type { MFunctionType } from "gt-i18n/types";
+import type { M } from "gt-i18n";
 import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 
 export type ModApprovalRequestItem = Extract<
@@ -19,7 +19,7 @@ export type ModApprovalDisplay =
 export function modApprovalDisplay(
   item: Pick<ModApprovalRequestItem, "modApprovalStatus">,
   visibility: "local" | "inherited" | "synthetic",
-  resolve: MFunctionType = mFallback,
+  resolve: M = mFallback,
 ): ModApprovalDisplay {
   switch (item.modApprovalStatus) {
     case "pending":
@@ -43,10 +43,7 @@ export function modApprovalDisplay(
   }
 }
 
-export function modApprovalFailureMessage(
-  failure: unknown,
-  resolve: MFunctionType = mFallback,
-): string {
+export function modApprovalFailureMessage(failure: unknown, resolve: M = mFallback): string {
   if (failure instanceof Error && failure.message.trim().length > 0) {
     return failure.message;
   }

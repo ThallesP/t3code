@@ -1,4 +1,4 @@
-import { T, useGT, useMessages } from "gt-react";
+import { T, useGT, useMessages, plural, part } from "gt-react";
 import { pipe } from "effect/Function";
 import {
   modApprovalDisplay,
@@ -172,40 +172,38 @@ function ModMachineRows(props: {
           machine.step !== null || !takesMod(machine)
             ? null
             : machine.failure !== null
-              ? gt("Retry")
+              ? gt`Retry`
               : needsRestart
                 ? canRestart
-                  ? gt("Restart")
+                  ? gt`Restart`
                   : null
                 : applied
                   ? null
                   : props.restarts
-                    ? gt("Apply and restart")
-                    : gt("Apply");
+                    ? gt`Apply and restart`
+                    : gt`Apply`;
         return (
           <li key={machine.environmentId} className="flex min-w-0 flex-wrap items-center gap-x-2">
             <span className="font-medium text-foreground">{machine.label}</span>
             <span className={machine.failure ? "text-destructive" : "text-muted-foreground"}>
               {machine.step === "copying"
-                ? gt("Copying…")
+                ? gt`Copying…`
                 : machine.step === "waiting"
-                  ? gt("Waiting to restart…")
+                  ? gt`Waiting to restart…`
                   : machine.step === "restarting"
-                    ? gt("Restarting…")
+                    ? gt`Restarting…`
                     : (machine.failure ??
                       (!machine.connected
-                        ? gt("Offline")
+                        ? gt`Offline`
                         : machine.otherVersion !== null
-                          ? gt("Runs {version}, update it first", {
-                              version: machine.otherVersion,
-                            })
+                          ? gt`Runs ${{ version: machine.otherVersion }}, update it first`
                           : needsRestart
                             ? canRestart
-                              ? gt("Not restarted yet")
-                              : gt("Restart T3 Code on that machine to switch to it.")
+                              ? gt`Not restarted yet`
+                              : gt`Restart T3 Code on that machine to switch to it.`
                             : applied
-                              ? gt("Running")
-                              : gt("Not applied")))}
+                              ? gt`Running`
+                              : gt`Not applied`))}
             </span>
             {action !== null ? (
               <Button
@@ -285,7 +283,7 @@ function PendingModApprovalCard(props: {
     if (result._tag === "Success" && result.value.previewUrl !== undefined) {
       const opened = await openCandidate(result.value.previewUrl);
       setPreviewOpened(opened);
-      if (!opened) setError(gt("The preview started, but this app could not open it."));
+      if (!opened) setError(gt`The preview started, but this app could not open it.`);
     }
     inFlight.current = false;
     setSubmitting(null);
@@ -317,7 +315,7 @@ function PendingModApprovalCard(props: {
   return (
     <section
       data-v2-item-type={item.type}
-      aria-label={gt("Apply T3 Code customization: {title}", { title: item.preview.title })}
+      aria-label={gt`Apply T3 Code customization: ${{ title: item.preview.title }}`}
       className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-4"
     >
       <div className="flex min-w-0 flex-col gap-1">
@@ -369,7 +367,7 @@ function PendingModApprovalCard(props: {
           disabled={disabled}
           onClick={() => void send("decline")}
         >
-          {submitting === "decline" ? gt("Declining...") : gt("Decline")}
+          {submitting === "decline" ? gt`Declining...` : gt`Decline`}
         </Button>
         <Button
           size="xs"
@@ -377,10 +375,10 @@ function PendingModApprovalCard(props: {
           disabled={disabled}
           onClick={() => void send("preview")}
         >
-          {submitting === "preview" ? gt("Starting preview...") : gt("Preview")}
+          {submitting === "preview" ? gt`Starting preview...` : gt`Preview`}
         </Button>
         <Button size="xs" disabled={disabled} onClick={() => setConfirming(true)}>
-          {submitting === "apply" ? gt("Applying...") : gt("Apply")}
+          {submitting === "apply" ? gt`Applying...` : gt`Apply`}
         </Button>
       </div>
 
@@ -413,9 +411,13 @@ function ModPreviewDetails(props: { readonly preview: ModApprovalPreview }) {
             className="flex w-full items-center justify-between gap-2 rounded-md border border-border/50 px-2.5 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
           >
             <span>
-              {gt("View the change ({count, plural, one {{count} file} other {{count} files}})", {
-                count: fileCount,
-              })}
+              {gt`View the change (${plural(
+                { count: fileCount },
+                {
+                  one: part`${{ count: fileCount }} file`,
+                  other: part`${{ count: fileCount }} files`,
+                },
+              )})`}
             </span>
             <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden />
           </button>

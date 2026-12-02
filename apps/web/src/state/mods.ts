@@ -158,10 +158,7 @@ async function copyBuild(source: EnvironmentId, target: EnvironmentId): Promise<
     if (to.build?.buildId === from.build.buildId) return null;
     if (to.serverVersion !== from.serverVersion) {
       return m(
-        msg("It runs T3 Code {version}. Update it to {wanted} first.", {
-          version: to.serverVersion,
-          wanted: from.serverVersion,
-        }),
+        msg`It runs T3 Code ${{ version: to.serverVersion }}. Update it to ${{ wanted: from.serverVersion }} first.`,
       );
     }
 

@@ -57,15 +57,15 @@ export function SidebarModsNotice() {
       {returning.length > 0 ? (
         <div className={`${ROW} bg-sidebar-control-surface text-sidebar-foreground`}>
           <Spinner size="sm" className="shrink-0" />
-          <span className="min-w-0">{gt("Bringing your mods back after the update…")}</span>
+          <span className="min-w-0">{gt`Bringing your mods back after the update…`}</span>
         </div>
       ) : waiting.length > 0 ? (
         <div className={`${ROW} bg-sidebar-control-surface text-sidebar-foreground`}>
           {running === 0 ? <Spinner size="sm" className="shrink-0" /> : null}
           <span className="min-w-0 flex-1">
             {running === 0
-              ? gt("Switching to your mods…")
-              : gt("Your mods switch on once running threads finish.")}
+              ? gt`Switching to your mods…`
+              : gt`Your mods switch on once running threads finish.`}
           </span>
           {running > 0 ? (
             <button
@@ -73,7 +73,7 @@ export function SidebarModsNotice() {
               className="shrink-0 cursor-pointer underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current"
               onClick={() => void restartModMachines(waiting)}
             >
-              {gt("Restart now")}
+              {gt`Restart now`}
             </button>
           ) : null}
         </div>
@@ -82,7 +82,7 @@ export function SidebarModsNotice() {
           <TooltipTrigger
             render={
               <div className={`${ROW} bg-sidebar-control-surface text-muted-foreground`}>
-                <span className="min-w-0">{gt("Your mods are paused since the update.")}</span>
+                <span className="min-w-0">{gt`Your mods are paused since the update.`}</span>
               </div>
             }
           />
@@ -93,17 +93,12 @@ export function SidebarModsNotice() {
         <div className={`${ROW} bg-warning/12 text-warning`}>
           <span className="min-w-0 flex-1">
             {broken.size === 1
-              ? gt("“{title}” no longer fits this T3 Code version. Ask in a thread to repair it.", {
-                  title: [...broken.values()][0] ?? "",
-                })
-              : gt(
-                  "{count} of your mods no longer fit this T3 Code version. Ask in a thread to repair them.",
-                  { count: broken.size },
-                )}
+              ? gt`“${{ title: [...broken.values()][0] ?? "" }}” no longer fits this T3 Code version. Ask in a thread to repair it.`
+              : gt`${{ count: broken.size }} of your mods no longer fit this T3 Code version. Ask in a thread to repair them.`}
           </span>
           <button
             type="button"
-            aria-label={gt("Dismiss")}
+            aria-label={gt`Dismiss`}
             className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 hover:opacity-100"
             onClick={() => dismissModRepairs([...broken.keys()])}
           >
