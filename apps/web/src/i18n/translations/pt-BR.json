@@ -297,9 +297,6 @@
   "961568ec31c542e9": [["first"], " e ", ["second"]],
   "ece098da718ddc46": [["first"], " e ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
-  "267af52e249cfb1b": "Aplicado",
-  "14da901893261c2a": "Fechado sem aplicar",
-  "4707e01806b294c1": "Não foi possível processar esta decisão de personalização.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " ativado"],
   "c3ebf54d06929c29": [["label"], " desativado"],
@@ -6392,7 +6389,6 @@
     ]
   ],
   "e45dcf348dd8213e": "Esta conexão não pode alterar threads.",
-  "4cf9f622f256004d": "Pasta de trabalho ausente",
   "4a57287a5c4bd4c6": "Preparando a máquina",
   "0d6d366bbbfd7ebe": "Voltando a conversa",
   "5fe8a6634a3529f6": "Enviando feedback",
@@ -6477,9 +6473,6 @@
   "e4bcec8832791e02": "Falha ao abrir o projeto",
   "2ec3448d40aa5a90": "Não é possível adicionar o projeto",
   "5082405bb2a3d920": "Esta conexão não pode adicionar projetos.",
-  "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
-  "a4c53bf5d0a7ed47": "Pasta do projeto atualizada",
-  "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
   "e6aeb62f76f62ea7": "Nome do repositório incompleto",
   "981cff7e9d5799b3": "Falha ao procurar o repositório",
   "24f2dbfdf9fed41a": "Clone indisponível",
@@ -6492,8 +6485,6 @@
   "ad9786acbc987855": "Criar repositório privado",
   "6e384a750c45e36f": ["Criar repositório privado no ", ["host"]],
   "8fba2e6a4e322633": ["Sua conta do ", ["host"]],
-  "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
-  "39db243430e8a76e": "Usar pasta",
   "afeb64b247fd2852": "Criar e clonar",
   "5af4328e261126f1": "Clonar",
   "81afb4e119ef782b": "Criar e adicionar",
@@ -6504,7 +6495,6 @@
   "e830dd7964291ac8": "Atualize o servidor para ativá-la.",
   "e42d269c5e4530d6": "Não foi possível executar o comando",
   "e0e454ea066773e1": "Ocorreu um erro inesperado.",
-  "58dcadb35e8e5fce": "Escolha uma pasta na máquina da conversa.",
   "cf90179b9f9ca510": "Não foi possível adicionar o projeto do WSL",
   "8d2f1c8737f1706f": "Inicie o backend do WSL correspondente e escolha a pasta novamente.",
   "8d74df14454ea6d5": "Escolha uma pasta no ambiente em que o repositório foi clonado.",
@@ -6512,7 +6502,6 @@
   "50438f6f8c6a1bfd": "Criar",
   "034129c5fe38c1ab": ["Criar (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
-  "3d7f0127e2fee356": "Salvando…",
   "3de978c3bdd21ee5": "Clonando",
   "a43f59dc4c63b58f": "Alternar",
   "31b2ff2fd55d999b": "Selecionar",
@@ -8376,7 +8365,6 @@
   "3c857a9759c68dc6": "Gerando novamente…",
   "a63790d180d14271": "Gerar título novamente",
   "9d28d58651b90271": "Marcar como não lida",
-  "37217296b2d03faf": "Mover para projeto…",
   "73b1134b02efda15": "Continuar em outra máquina…",
   "c3f232dde5df8094": "Mostrar todos os projetos",
   "67e4f470a455ad23": ["Filtrar por ", ["project"]],
@@ -8928,19 +8916,6 @@
   "857a246a038cdef7": "O projeto não apareceu no app para desktop.",
   "408c27891222a45e": [["organization"], " desativou os dados de uso do produto."],
   "004b2b37fbbf025e": ["Gerenciado por ", ["organization"], "."],
-  "dca3168fce11507f": "Essa máquina não respondeu.",
-  "3e3b4573f6cb7741": "Essa máquina não está conectada no momento.",
-  "7fedfc14c2285e73": "Não há nenhum mod aplicado para copiar.",
-  "62095a5b4695d486": [
-    "Ela usa o T3 Code ",
-    ["version"],
-    ". Atualize para ",
-    ["wanted"],
-    " primeiro."
-  ],
-  "7b3e2cd70e3868cc": "Não foi possível baixar o mod da máquina em que ele foi criado.",
-  "6d98b240b08b1e55": "Essa máquina não conseguiu receber o mod.",
-  "667301c6ec448af0": "Ela ainda não voltou. Verifique essa máquina.",
   "32fc030f2962f0cf": "Conecte-se a este servidor para verificar as versões.",
   "14cba9a2080ebbc9": "Este servidor não permite consultas ao registro. Atualize-o antes de trocar de canal.",
   "5d381e48fec89417": "Não foi possível verificar o registro npm deste ambiente. Verifique a conexão e as configurações do registro.",
@@ -9905,56 +9880,6 @@
     " tokens"
   ],
   "5e304d3afa0b58f1": "Interrompido por um redirecionamento",
-  "0bff70b580389013": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Aplicar a ", ["count"], " máquina?"],
-        "other": ["Aplicar a ", ["count"], " máquinas?"]
-      }
-    ]
-  ],
-  "623a4ae2ee886e2a": ["Usa ", ["version"], ", atualize primeiro"],
-  "faa16d0811cb7ed3": "Aplicar e reiniciar",
-  "3b27a6a490c52fa4": "Aplicar",
-  "80bbda74ee500b82": "Máquina",
-  "204167c06dc9fb6e": "Status",
-  "5b2287f7b10cfa2f": "Offline",
-  "d00b2eac6b5a2c56": "Deixada de fora",
-  "de877e050078eea2": "Reinicia",
-  "e12076d735461ee2": "Sem reinício",
-  "f938bb483eb3d189": "reinicia por último",
-  "9f7e11e10f43ec0f": "Reiniciar",
-  "d8eca5a03471fa48": "Copiando…",
-  "36b99c05305be15f": "Aguardando para reiniciar…",
-  "570e5d8a2231b859": "Ainda não reiniciou",
-  "9c93d3f4835f0990": "Reinicie o T3 Code nessa máquina para passar a usá-lo.",
-  "8e87a705b94895b2": "Em andamento",
-  "64ca78f3f3d2bbd5": "Não aplicado",
-  "a4046a0e3efd131c": "A prévia foi iniciada, mas este app não conseguiu abri-la.",
-  "fb1be8e3a6142c52": ["Aplicar personalização do T3 Code: ", ["title"]],
-  "ef8d2b28d48cd4f5": "Recusando...",
-  "b3b64259d6648e1d": "Recusar",
-  "2ab54da4b8610028": "Iniciando prévia...",
-  "a375dcd0b23c850d": "Prévia",
-  "f26a0e5407766448": "Aplicando...",
-  "653c01665814099c": [
-    "Ver a alteração (",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " arquivo"],
-        "other": [["count"], " arquivos"]
-      }
-    ],
-    ")"
-  ],
-  "475e6fcec067653d": "Aplicar reinicia o T3 Code, o que interrompe as threads em execução.",
-  "c037476cb1c9b9f3": "A prévia está aberta no navegador. Ela roda este build com dados de teste vazios, então suas threads não aparecem lá.",
-  "6014d4d7768df738": "Só quem pode operar agentes nesta máquina pode pré-visualizar ou aplicar personalizações.",
-  "67c089b7d02a9590": "A alteração é maior do que o mostrado aqui. Peça o diff completo ao agente.",
   "a060187e70ab99ff": "Novo modelo",
   "9c02cb24883723b8": "Novo",
   "6be60e9733a1cef6": "Remover dos favoritos",
@@ -10498,6 +10423,7 @@
   "159ddd0d146a0f22": "Acompanhando: o agente é ativado quando as verificações terminam, alguém comenta ou o branch entra em conflito. Clique para parar.",
   "1cbc8b5db51b4c77": "Mesclar",
   "9f6da3c4955bdd3a": "Não iniciada",
+  "8e87a705b94895b2": "Em andamento",
   "923f23c203c37117": "Tarefas",
   "4cfac1a091aae90a": "Tudo concluído",
   "89ff0ce41685e2e8": ["Recolher tarefas, ", ["done"], " de ", ["total"], " concluídas"],
@@ -10692,20 +10618,6 @@
   ],
   "92347683e33e9f02": "Encaminhar para esta máquina, para qualquer app aqui",
   "3c7763243445b28d": "Parar servidor",
-  "98221e86b713e652": "Verificando…",
-  "82bae19370780d87": "Verificar novamente",
-  "16a8dea865f34121": "Projeto de destino",
-  "0ee67c40e79362f8": "Pasta de trabalho ausente",
-  "32cfc1bf9dd250a7": "Alterar pasta do projeto",
-  "23e7449cfd05fb45": "Escolher pasta",
-  "9f7c800f44d9f94c": "Continuar sem projeto",
-  "8c9cb890056dbc1b": "Mover conversa para projeto",
-  "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
-  "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
-  "6837963e9a802a65": "Pasta atual",
-  "cf13d3cec58613fb": "Nenhum projeto",
-  "7ac4455553fe632a": "Continuar",
-  "dbdefddd97dbdbac": "Mover thread",
   "2eb5dc55455e0d27": "(resposta vazia)",
   "afe99176d9110617": "Criar fork a partir desta resposta",
   "11fc20f20336b19a": "Responder a esta resposta",
@@ -11654,6 +11566,7 @@
   "0ed43d49be8a8631": "Status do relay indisponível",
   "2972f2817ea47c52": "Conectando…",
   "8ac7383058617d75": "Disponível",
+  "98221e86b713e652": "Verificando…",
   "4e2581faaf504db5": "Verificando o status do relay",
   "26f1c8878ff5e122": "Adicionando…",
   "b7839c9072cf0aa7": "Adicionar rota",
@@ -11768,6 +11681,7 @@
     ". O T3 Code repassa sua resposta ao processo SSH local e a mantém na memória para reutilizar com este host. O T3 Code não a grava no disco."
   ],
   "1c26f62937f27d39": "Chaves SSH podem substituir uma senha, mas seu servidor ainda pode exigir um código de verificação.",
+  "7ac4455553fe632a": "Continuar",
   "542ef10ed251b050": "O comando de dobrar atingiu o tempo limite.",
   "f3e4e502366e1243": "Não foi possível mudar a posição da dobra.",
   "0529864c1b04faee": "Controles de dobra do Android",
@@ -11890,11 +11804,13 @@
   "fe07417ad744e88c": "Acesso dos agentes",
   "aef0117743a4cfda": "Ativar o device hub",
   "3e49cb6102c735e1": "Permitir que os agentes controlem dispositivos",
+  "3d7f0127e2fee356": "Salvando…",
   "bb13948928f4ce11": "Instalando…",
   "f2a8281b4b9a0ea7": "Instalando o device hub…",
   "6167b12a3a0fa3de": "Iniciando o device hub…",
   "ddca2d2d63ab2f5e": "Atualizando o device hub…",
   "c56f3a08b145b57d": "O device hub está pronto.",
+  "82bae19370780d87": "Verificar novamente",
   "991c8c9cf2049469": "Instalando as ferramentas do agente…",
   "d29cec697cb73237": "Iniciando as ferramentas do agente…",
   "ac676312546f0910": "Atualizando o acesso dos agentes…",
@@ -12828,7 +12744,6 @@
   "c437138069a08cb9": "Esta imagem é grande demais ou não tem dimensões utilizáveis. Tente salvá-la.",
   "4f4ef19ac038646d": "Não é possível copiar imagens neste navegador.",
   "d884ad0270324bcf": "Não foi possível converter a imagem para PNG.",
-  "e17cd50f0e42ef32": "As alterações salvas vão para a pasta mods-removed do T3 Code.",
   "4c55f95d7bf70897": "Não foi possível ler as configurações",
   "a88b5d1676f9a308": "Ainda conectando",
   "a57764994115b134": "Não foi possível carregar suas configurações salvas.",
@@ -16284,6 +16199,7 @@
   "32ba54fde0d97929": "Mapa",
   "b11c890761d84354": "Lista",
   "493685e264877b13": "Mostrando o acesso de",
+  "5b2287f7b10cfa2f": "Offline",
   "03f150efa96ec728": "Mudar para o Windows",
   "afc05571f465a89b": [
     "Não foi possível iniciar o backend do WSL: ",
@@ -17260,6 +17176,7 @@
   "9cab5bd6475291cf": "Verifique este endereço",
   "03ce9bea5f88ddbd": "Este app não pode confirmar que esta é uma das suas máquinas. O código de pareamento que você colar será enviado para lá.",
   "30b696434167411f": "Vinculado",
+  "80bbda74ee500b82": "Máquina",
   "613383a88d730855": "Vincular vários ambientes",
   "5b94e4df777b5267": ["Vincular várias máquinas a partir de ", ["source"]],
   "7a06c344a44a1337": "Desmarcar tudo",
@@ -17427,17 +17344,6 @@
   "9c44d877725e13a7": "Conecte-se ao seu servidor pelo celular ou tablet.",
   "a70037f5ab490816": ["Link da ", ["store"]],
   "cdcdc54a444a3636": "Escaneie com a câmera do celular.",
-  "6e7b71d593ccd51b": "Ativado",
-  "260ed1923412e3e0": "Ativado após reiniciar",
-  "49a92fa2612c5a5a": "Pausado desde a atualização",
-  "da3fd814b5664648": "Precisa de conserto",
-  "fa4ed45b81d0e128": "Desativado",
-  "36f6371ba5ee10ab": "Para excluí-lo, peça em uma thread para desativar seus mods primeiro.",
-  "e086ab078e537b8d": "Peça em uma thread para consertá-lo, ou exclua-o.",
-  "36b31f08cef700d2": ["Excluir “", ["title"], "”?"],
-  "dda0b75fc5854fda": "Excluir",
-  "6f461ed31aa776b2": "Nenhum mod ainda",
-  "89c706bde1ad2b12": "Peça em qualquer thread para mudar a aparência ou o funcionamento do T3 Code. Cada mudança aplicada aparece aqui.",
   "3f2d35c74165d3fb": [
     "Não recomendamos gerenciar várias contas ",
     {
@@ -20638,7 +20544,6 @@
   "009cca2f3dd7fb4d": "Chat",
   "057b5e3a90013be0": "Diffs e pull requests",
   "6cc80e231e32f6d3": "Atalhos de teclado",
-  "b99a29f5b17c2379": "Mods",
   "c1d65ff684515b18": "Tarefas agendadas",
   "d539069ef50b4453": "Controle de versão e issues",
   "e3c934558953f8ae": "Compartilhamento e acesso",
@@ -20778,7 +20683,6 @@
   "ed563ada609c0b4a": "logs traces processos histórico de recursos falhas spans cpu memória",
   "6d39b0ef101b8992": "relatório bug problema t3 equipe enviar feedback agentes ferramentas automático quando eu pedir",
   "5201b8c26ff58c79": "atalhos de teclado teclas de atalho comandos bindings json",
-  "ec4d8d0df461c3b7": "personalizações mudanças no T3 Code excluir consertar customizations delete repair",
   "fd99201d73f2bd1d": "janela captura captura de tela",
   "e3a45cb8f4591ace": "Incluir texto do app",
   "ef7d949a7115d9aa": "captura acessibilidade dados texto estrutura da UI elementos privacidade omitir contexto do agente",
@@ -20984,21 +20888,6 @@
   "4845d80ee1fe19a3": "Até resolver",
   "8ecce321b138f497": "Por 1 hora",
   "ade891d044b9530c": "Até amanhã",
-  "ede801912d5876f1": ["Excluir ", ["count"], " mods que não se encaixam mais?"],
-  "2dc35815f375f0e0": "Trazendo seus mods de volta após a atualização…",
-  "85af7673e4984a41": "Mudando para seus mods…",
-  "aa5cf997e934c37f": "Seus mods são ativados quando as threads em execução terminarem.",
-  "bc03a28db28170a4": "Reiniciar agora",
-  "b018ebbd00b4c1f3": "Seus mods estão pausados desde a atualização.",
-  "1285d6910008f432": [
-    "“",
-    ["title"],
-    "” não se encaixa mais nesta versão do T3 Code. Peça em uma thread para consertá-lo."
-  ],
-  "f48b7389a31195ee": [
-    ["count"],
-    " dos seus mods não se encaixam mais nesta versão do T3 Code. Peça em uma thread para consertá-los."
-  ],
   "7737f15cc36390b8": ", precisa de você",
   "47b0ec14afc8d78e": ", falhou",
   "d65c42826207b5ea": ", pronto",
@@ -21178,7 +21067,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Atualização pronta para baixar",
   "bf9b64067962d8fa": "O que mudou",
   "bfb881c6040ecffa": [
     "Alterações em ",
@@ -21220,7 +21108,6 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Atualizar",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21257,8 +21144,10 @@
       }
     ]
   ],
+  "14eb31f3eb6dda11": "Atualizar",
   "3d9a2f6b9c114039": "Provedores",
   "f4baf8deafbb227d": "Ignorado",
+  "f938bb483eb3d189": "reinicia por último",
   "c7a96a282279387e": "atualize o T3 Code nessa máquina",
   "4a537961b4c9ed6d": "não conectado",
   "b65827a0bb2842d9": "precisa de atualização manual",
@@ -21892,6 +21781,7 @@
   "e9fa2a9e07bc739a": "Abrir na própria página",
   "8d190462c2dd9550": "Fechar o painel",
   "c39d3d15fe08b066": "Esta execução não o lista mais.",
+  "cfb5a6c51e948b3f": "Este link não diz de qual execução isto vem.",
   "115c69de3202f664": "Abrir",
   "a7cada74ffde72c4": [
     [
@@ -22341,5 +22231,129 @@
   "8a7fde7c3ead39fc": "Guia de revisão pronto",
   "6d7f7e9d1c304fbf": "O guia de revisão falhou",
   "3c0251c48f1b09b1": "Abrir guia",
-  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão"
+  "f105ebba00bd4f07": "Não foi possível iniciar um guia de revisão",
+  "4cf9f622f256004d": "Pasta de trabalho ausente",
+  "fcd156036dc2d6e9": "Não foi possível alterar o espaço de trabalho.",
+  "a4c53bf5d0a7ed47": "Pasta do projeto atualizada",
+  "89b07083f1587c13": "Espaço de trabalho da conversa atualizado",
+  "e7bd97e7e42f893c": "Escolher uma pasta de trabalho",
+  "39db243430e8a76e": "Usar pasta",
+  "58dcadb35e8e5fce": "Escolha uma pasta na máquina da conversa.",
+  "37217296b2d03faf": "Mover para projeto…",
+  "16a8dea865f34121": "Projeto de destino",
+  "0ee67c40e79362f8": "Pasta de trabalho ausente",
+  "32cfc1bf9dd250a7": "Alterar pasta do projeto",
+  "23e7449cfd05fb45": "Escolher pasta",
+  "9f7c800f44d9f94c": "Continuar sem projeto",
+  "8c9cb890056dbc1b": "Mover conversa para projeto",
+  "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
+  "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
+  "6837963e9a802a65": "Pasta atual",
+  "cf13d3cec58613fb": "Nenhum projeto",
+  "dbdefddd97dbdbac": "Mover thread",
+  "1d45e88138b4a837": "Atualização pronta para baixar",
+  "f44a122983fb1952": "Atualização pronta para instalar",
+  "c8bac68c57d8335f": [
+    "Servidores para",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "267af52e249cfb1b": "Aplicado",
+  "14da901893261c2a": "Fechado sem aplicar",
+  "4707e01806b294c1": "Não foi possível processar esta decisão de personalização.",
+  "dca3168fce11507f": "Essa máquina não respondeu.",
+  "3e3b4573f6cb7741": "Essa máquina não está conectada no momento.",
+  "7fedfc14c2285e73": "Não há nenhum mod aplicado para copiar.",
+  "62095a5b4695d486": [
+    "Ela usa o T3 Code ",
+    ["version"],
+    ". Atualize para ",
+    ["wanted"],
+    " primeiro."
+  ],
+  "7b3e2cd70e3868cc": "Não foi possível baixar o mod da máquina em que ele foi criado.",
+  "6d98b240b08b1e55": "Essa máquina não conseguiu receber o mod.",
+  "667301c6ec448af0": "Ela ainda não voltou. Verifique essa máquina.",
+  "0bff70b580389013": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Aplicar a ", ["count"], " máquina?"],
+        "other": ["Aplicar a ", ["count"], " máquinas?"]
+      }
+    ]
+  ],
+  "623a4ae2ee886e2a": ["Usa ", ["version"], ", atualize primeiro"],
+  "faa16d0811cb7ed3": "Aplicar e reiniciar",
+  "3b27a6a490c52fa4": "Aplicar",
+  "204167c06dc9fb6e": "Status",
+  "d00b2eac6b5a2c56": "Deixada de fora",
+  "de877e050078eea2": "Reinicia",
+  "e12076d735461ee2": "Sem reinício",
+  "9f7e11e10f43ec0f": "Reiniciar",
+  "d8eca5a03471fa48": "Copiando…",
+  "36b99c05305be15f": "Aguardando para reiniciar…",
+  "570e5d8a2231b859": "Ainda não reiniciou",
+  "9c93d3f4835f0990": "Reinicie o T3 Code nessa máquina para passar a usá-lo.",
+  "64ca78f3f3d2bbd5": "Não aplicado",
+  "a4046a0e3efd131c": "A prévia foi iniciada, mas este app não conseguiu abri-la.",
+  "fb1be8e3a6142c52": ["Aplicar personalização do T3 Code: ", ["title"]],
+  "ef8d2b28d48cd4f5": "Recusando...",
+  "b3b64259d6648e1d": "Recusar",
+  "2ab54da4b8610028": "Iniciando prévia...",
+  "a375dcd0b23c850d": "Prévia",
+  "f26a0e5407766448": "Aplicando...",
+  "653c01665814099c": [
+    "Ver a alteração (",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " arquivo"],
+        "other": [["count"], " arquivos"]
+      }
+    ],
+    ")"
+  ],
+  "475e6fcec067653d": "Aplicar reinicia o T3 Code, o que interrompe as threads em execução.",
+  "c037476cb1c9b9f3": "A prévia está aberta no navegador. Ela roda este build com dados de teste vazios, então suas threads não aparecem lá.",
+  "6014d4d7768df738": "Só quem pode operar agentes nesta máquina pode pré-visualizar ou aplicar personalizações.",
+  "67c089b7d02a9590": "A alteração é maior do que o mostrado aqui. Peça o diff completo ao agente.",
+  "e17cd50f0e42ef32": "As alterações salvas vão para a pasta mods-removed do T3 Code.",
+  "6e7b71d593ccd51b": "Ativado",
+  "260ed1923412e3e0": "Ativado após reiniciar",
+  "49a92fa2612c5a5a": "Pausado desde a atualização",
+  "da3fd814b5664648": "Precisa de conserto",
+  "fa4ed45b81d0e128": "Desativado",
+  "36f6371ba5ee10ab": "Para excluí-lo, peça em uma thread para desativar seus mods primeiro.",
+  "e086ab078e537b8d": "Peça em uma thread para consertá-lo, ou exclua-o.",
+  "36b31f08cef700d2": ["Excluir “", ["title"], "”?"],
+  "dda0b75fc5854fda": "Excluir",
+  "6f461ed31aa776b2": "Nenhum mod ainda",
+  "89c706bde1ad2b12": "Peça em qualquer thread para mudar a aparência ou o funcionamento do T3 Code. Cada mudança aplicada aparece aqui.",
+  "b99a29f5b17c2379": "Mods",
+  "ec4d8d0df461c3b7": "personalizações mudanças no T3 Code excluir consertar customizations delete repair",
+  "ede801912d5876f1": ["Excluir ", ["count"], " mods que não se encaixam mais?"],
+  "2dc35815f375f0e0": "Trazendo seus mods de volta após a atualização…",
+  "85af7673e4984a41": "Mudando para seus mods…",
+  "aa5cf997e934c37f": "Seus mods são ativados quando as threads em execução terminarem.",
+  "bc03a28db28170a4": "Reiniciar agora",
+  "b018ebbd00b4c1f3": "Seus mods estão pausados desde a atualização.",
+  "1285d6910008f432": [
+    "“",
+    ["title"],
+    "” não se encaixa mais nesta versão do T3 Code. Peça em uma thread para consertá-lo."
+  ],
+  "f48b7389a31195ee": [
+    ["count"],
+    " dos seus mods não se encaixam mais nesta versão do T3 Code. Peça em uma thread para consertá-los."
+  ]
 }

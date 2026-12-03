@@ -305,9 +305,6 @@
   "961568ec31c542e9": [["first"], " et ", ["second"]],
   "ece098da718ddc46": [["first"], " et ", ["last"]],
   "4a6cef2560bb9a7d": [["first"], ", ", ["rest"]],
-  "267af52e249cfb1b": "Appliqué",
-  "14da901893261c2a": "Fermé sans appliquer",
-  "4707e01806b294c1": "Impossible de traiter cette décision de personnalisation.",
   "ecc6d3027eee509d": "Normal",
   "4d4fa2e9cff279f9": [["label"], " activé"],
   "c3ebf54d06929c29": [["label"], " désactivé"],
@@ -6433,7 +6430,6 @@
     ]
   ],
   "e45dcf348dd8213e": "Cette connexion ne peut pas modifier les fils.",
-  "4cf9f622f256004d": "Dossier de travail introuvable",
   "4a57287a5c4bd4c6": "Préparation de la machine",
   "0d6d366bbbfd7ebe": "Retour en arrière dans la conversation",
   "5fe8a6634a3529f6": "Envoi des commentaires",
@@ -6518,9 +6514,6 @@
   "e4bcec8832791e02": "Échec de l’ouverture du projet",
   "2ec3448d40aa5a90": "Impossible d’ajouter le projet",
   "5082405bb2a3d920": "Cette connexion ne peut pas ajouter de projets.",
-  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
-  "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
-  "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
   "e6aeb62f76f62ea7": "Nom du dépôt incomplet",
   "981cff7e9d5799b3": "Échec de la recherche du dépôt",
   "24f2dbfdf9fed41a": "Clonage indisponible",
@@ -6533,8 +6526,6 @@
   "ad9786acbc987855": "Créer un dépôt privé",
   "6e384a750c45e36f": ["Créer un dépôt privé sur ", ["host"]],
   "8fba2e6a4e322633": ["Votre compte ", ["host"]],
-  "e7bd97e7e42f893c": "Choisir un dossier de travail",
-  "39db243430e8a76e": "Utiliser ce dossier",
   "afeb64b247fd2852": "Créer et cloner",
   "5af4328e261126f1": "Cloner",
   "81afb4e119ef782b": "Créer et ajouter",
@@ -6545,7 +6536,6 @@
   "e830dd7964291ac8": "Mettez à jour le serveur pour l’activer.",
   "e42d269c5e4530d6": "Impossible d’exécuter la commande",
   "e0e454ea066773e1": "Une erreur inattendue s’est produite.",
-  "58dcadb35e8e5fce": "Choisissez un dossier sur la machine de la conversation.",
   "cf90179b9f9ca510": "Impossible d’ajouter le projet WSL",
   "8d2f1c8737f1706f": "Démarrez le backend WSL correspondant, puis choisissez à nouveau le dossier.",
   "8d74df14454ea6d5": "Choisissez un dossier dans l’environnement où le dépôt est cloné.",
@@ -6553,7 +6543,6 @@
   "50438f6f8c6a1bfd": "Créer",
   "034129c5fe38c1ab": ["Créer (", ["shortcut"], ")"],
   "b3c32a92bdd14224": [["action"], " (Enter)"],
-  "3d7f0127e2fee356": "Enregistrement…",
   "3de978c3bdd21ee5": "Clonage",
   "a43f59dc4c63b58f": "Basculer",
   "31b2ff2fd55d999b": "Sélectionner",
@@ -8395,7 +8384,6 @@
   "3c857a9759c68dc6": "Régénération…",
   "a63790d180d14271": "Régénérer le titre",
   "9d28d58651b90271": "Marquer comme non lu",
-  "37217296b2d03faf": "Déplacer vers un projet…",
   "73b1134b02efda15": "Continuer sur une autre machine…",
   "c3f232dde5df8094": "Afficher tous les projets",
   "67e4f470a455ad23": ["Filtrer par ", ["project"]],
@@ -8950,19 +8938,6 @@
   "857a246a038cdef7": "Le projet n’est pas apparu dans l’app desktop.",
   "408c27891222a45e": [["organization"], " a désactivé les données d’utilisation du produit."],
   "004b2b37fbbf025e": ["Géré par ", ["organization"], "."],
-  "dca3168fce11507f": "Cette machine n'a pas répondu.",
-  "3e3b4573f6cb7741": "Cette machine n'est pas connectée pour le moment.",
-  "7fedfc14c2285e73": "Aucun mod appliqué à copier.",
-  "62095a5b4695d486": [
-    "Elle utilise T3 Code ",
-    ["version"],
-    ". Mettez-la d'abord à jour vers ",
-    ["wanted"],
-    "."
-  ],
-  "7b3e2cd70e3868cc": "Impossible de télécharger le mod depuis la machine où il a été créé.",
-  "6d98b240b08b1e55": "Cette machine n'a pas pu recevoir le mod.",
-  "667301c6ec448af0": "Elle n'est pas encore revenue. Vérifiez cette machine.",
   "32fc030f2962f0cf": "Connectez-vous à ce serveur pour vérifier les versions.",
   "14cba9a2080ebbc9": "Ce serveur ne prend pas en charge les recherches dans le registre. Mettez-le à jour avant de changer de canal.",
   "5d381e48fec89417": "Impossible de vérifier le registre npm de cet environnement. Vérifiez la connexion et les paramètres du registre.",
@@ -9935,56 +9910,6 @@
     " tokens"
   ],
   "5e304d3afa0b58f1": "Interrompu par une réorientation",
-  "0bff70b580389013": [
-    [
-      "count",
-      "plural",
-      {
-        "one": ["Appliquer à ", ["count"], " machine ?"],
-        "other": ["Appliquer à ", ["count"], " machines ?"]
-      }
-    ]
-  ],
-  "623a4ae2ee886e2a": ["Utilise ", ["version"], ", mettez-la d'abord à jour"],
-  "faa16d0811cb7ed3": "Appliquer et redémarrer",
-  "3b27a6a490c52fa4": "Appliquer",
-  "80bbda74ee500b82": "Machine",
-  "204167c06dc9fb6e": "Status",
-  "5b2287f7b10cfa2f": "Hors ligne",
-  "d00b2eac6b5a2c56": "Exclue",
-  "de877e050078eea2": "Redémarre",
-  "e12076d735461ee2": "Pas de redémarrage",
-  "f938bb483eb3d189": "redémarre en dernier",
-  "9f7e11e10f43ec0f": "Redémarrer",
-  "d8eca5a03471fa48": "Copie…",
-  "36b99c05305be15f": "En attente de redémarrage…",
-  "570e5d8a2231b859": "Pas encore redémarrée",
-  "9c93d3f4835f0990": "Redémarrez T3 Code sur cette machine pour y passer.",
-  "8e87a705b94895b2": "En cours",
-  "64ca78f3f3d2bbd5": "Non appliqué",
-  "a4046a0e3efd131c": "L'aperçu a démarré, mais cette application n'a pas pu l'ouvrir.",
-  "fb1be8e3a6142c52": ["Appliquer la personnalisation de T3 Code : ", ["title"]],
-  "ef8d2b28d48cd4f5": "Refus en cours...",
-  "b3b64259d6648e1d": "Refuser",
-  "2ab54da4b8610028": "Démarrage de l'aperçu...",
-  "a375dcd0b23c850d": "Aperçu",
-  "f26a0e5407766448": "Application en cours...",
-  "653c01665814099c": [
-    "Voir la modification (",
-    [
-      "count",
-      "plural",
-      {
-        "one": [["count"], " fichier"],
-        "other": [["count"], " fichiers"]
-      }
-    ],
-    ")"
-  ],
-  "475e6fcec067653d": "L'appliquer redémarre T3 Code, ce qui interrompt les fils en cours.",
-  "c037476cb1c9b9f3": "L'aperçu est ouvert dans le navigateur. Il exécute ce build sur des données de test vides, vos fils n'y sont donc pas.",
-  "6014d4d7768df738": "Seule une personne autorisée à piloter des agents sur cette machine peut prévisualiser ou appliquer des personnalisations.",
-  "67c089b7d02a9590": "La modification est plus longue que ce qui est affiché ici. Demandez le diff complet à l'agent.",
   "a060187e70ab99ff": "Nouveau modèle",
   "9c02cb24883723b8": "Nouveau",
   "6be60e9733a1cef6": "Retirer des favoris",
@@ -10535,6 +10460,7 @@
   "159ddd0d146a0f22": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit. Cliquez pour arrêter.",
   "1cbc8b5db51b4c77": "Fusionner",
   "9f6da3c4955bdd3a": "Non commencé",
+  "8e87a705b94895b2": "En cours",
   "923f23c203c37117": "Tâches",
   "4cfac1a091aae90a": "Tout est terminé",
   "89ff0ce41685e2e8": ["Replier les tâches, ", ["done"], " sur ", ["total"], " terminées"],
@@ -10729,20 +10655,6 @@
   ],
   "92347683e33e9f02": "Rediriger vers cette machine, pour toute app ici",
   "3c7763243445b28d": "Arrêter le serveur",
-  "98221e86b713e652": "Vérification…",
-  "82bae19370780d87": "Vérifier à nouveau",
-  "16a8dea865f34121": "Projet de destination",
-  "0ee67c40e79362f8": "Dossier de travail introuvable",
-  "32cfc1bf9dd250a7": "Changer le dossier du projet",
-  "23e7449cfd05fb45": "Choisir un dossier",
-  "9f7c800f44d9f94c": "Continuer sans projet",
-  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
-  "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
-  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
-  "6837963e9a802a65": "Dossier actuel",
-  "cf13d3cec58613fb": "Aucun projet",
-  "7ac4455553fe632a": "Continuer",
-  "dbdefddd97dbdbac": "Déplacer le fil",
   "2eb5dc55455e0d27": "(réponse vide)",
   "afe99176d9110617": "Créer un fork depuis cette réponse",
   "11fc20f20336b19a": "Répondre à cette réponse",
@@ -11698,6 +11610,7 @@
   "0ed43d49be8a8631": "État du relais indisponible",
   "2972f2817ea47c52": "Connexion…",
   "8ac7383058617d75": "Disponible",
+  "98221e86b713e652": "Vérification…",
   "4e2581faaf504db5": "Vérification de l’état du relais",
   "26f1c8878ff5e122": "Ajout…",
   "b7839c9072cf0aa7": "Ajouter une route",
@@ -11808,6 +11721,7 @@
     ". T3 Code transmet votre réponse au processus SSH local et la garde en mémoire pour la réutiliser avec cet hôte. T3 Code ne l’écrit pas sur le disque."
   ],
   "1c26f62937f27d39": "Des clés SSH peuvent remplacer un mot de passe, mais votre serveur peut toujours exiger un code de vérification.",
+  "7ac4455553fe632a": "Continuer",
   "542ef10ed251b050": "Délai dépassé pour la commande de pliage.",
   "f3e4e502366e1243": "Impossible de changer la position de pliage.",
   "0529864c1b04faee": "Commandes de pliage Android",
@@ -11936,11 +11850,13 @@
   "fe07417ad744e88c": "Accès des agents",
   "aef0117743a4cfda": "Activer le hub d’appareils",
   "3e49cb6102c735e1": "Autoriser les agents à contrôler les appareils",
+  "3d7f0127e2fee356": "Enregistrement…",
   "bb13948928f4ce11": "Installation…",
   "f2a8281b4b9a0ea7": "Installation du hub d’appareils…",
   "6167b12a3a0fa3de": "Démarrage du hub d’appareils…",
   "ddca2d2d63ab2f5e": "Mise à jour du hub d’appareils…",
   "c56f3a08b145b57d": "Le hub d’appareils est prêt.",
+  "82bae19370780d87": "Vérifier à nouveau",
   "991c8c9cf2049469": "Installation des outils de l’agent…",
   "d29cec697cb73237": "Démarrage des outils de l’agent…",
   "ac676312546f0910": "Mise à jour de l’accès des agents…",
@@ -12866,7 +12782,6 @@
   "c437138069a08cb9": "Cette image est trop grande ou n’a pas de dimensions exploitables. Essayez plutôt de l’enregistrer.",
   "4f4ef19ac038646d": "La copie d’image n’est pas disponible dans ce navigateur.",
   "d884ad0270324bcf": "Impossible de convertir l’image en PNG.",
-  "e17cd50f0e42ef32": "Les modifications enregistrées sont déplacées dans le dossier mods-removed de T3 Code.",
   "4c55f95d7bf70897": "Impossible de lire les paramètres",
   "a88b5d1676f9a308": "Connexion en cours",
   "a57764994115b134": "Impossible de charger vos paramètres enregistrés.",
@@ -16329,6 +16244,7 @@
   "32ba54fde0d97929": "Carte",
   "b11c890761d84354": "Liste",
   "493685e264877b13": "Accès affichés pour",
+  "5b2287f7b10cfa2f": "Hors ligne",
   "03f150efa96ec728": "Passer à Windows",
   "afc05571f465a89b": [
     "Le backend WSL n’a pas pu démarrer : ",
@@ -17309,6 +17225,7 @@
   "9cab5bd6475291cf": "Vérifier cette adresse",
   "03ce9bea5f88ddbd": "Cette app ne peut pas confirmer qu’il s’agit de l’une de vos machines. Le code d’appairage que vous collez y est envoyé.",
   "30b696434167411f": "Associé",
+  "80bbda74ee500b82": "Machine",
   "613383a88d730855": "Associer plusieurs environnements",
   "5b94e4df777b5267": ["Lier plusieurs machines depuis ", ["source"]],
   "7a06c344a44a1337": "Tout désélectionner",
@@ -17480,17 +17397,6 @@
   "9c44d877725e13a7": "Connectez-vous à votre serveur depuis votre téléphone ou votre tablette.",
   "a70037f5ab490816": ["Lien ", ["store"]],
   "cdcdc54a444a3636": "Scannez avec l’appareil photo de votre téléphone.",
-  "6e7b71d593ccd51b": "Activé",
-  "260ed1923412e3e0": "Activé après un redémarrage",
-  "49a92fa2612c5a5a": "En pause depuis la mise à jour",
-  "da3fd814b5664648": "À réparer",
-  "fa4ed45b81d0e128": "Désactivé",
-  "36f6371ba5ee10ab": "Pour le supprimer, demandez d’abord dans un fil de désactiver vos mods.",
-  "e086ab078e537b8d": "Demandez dans un fil de le réparer, ou supprimez-le.",
-  "36b31f08cef700d2": ["Supprimer « ", ["title"], " » ?"],
-  "dda0b75fc5854fda": "Supprimer",
-  "6f461ed31aa776b2": "Aucun mod pour l’instant",
-  "89c706bde1ad2b12": "Demandez dans n’importe quel fil de changer l’apparence ou le fonctionnement de T3 Code. Chaque modification appliquée apparaît ici.",
   "3f2d35c74165d3fb": [
     "Nous déconseillons de gérer plusieurs comptes ",
     {
@@ -20730,7 +20636,6 @@
   "009cca2f3dd7fb4d": "Discussion",
   "057b5e3a90013be0": "Diffs et pull requests",
   "6cc80e231e32f6d3": "Raccourcis clavier",
-  "b99a29f5b17c2379": "Mods",
   "c1d65ff684515b18": "Tâches planifiées",
   "d539069ef50b4453": "Gestion de versions et tickets",
   "e3c934558953f8ae": "Partage et accès",
@@ -20870,7 +20775,6 @@
   "ed563ada609c0b4a": "journaux traces processus historique des ressources échecs spans cpu mémoire",
   "6d39b0ef101b8992": "rapport bug problème t3 équipe envoyer retour agents outils automatique à ma demande",
   "5201b8c26ff58c79": "raccourcis clavier touches commandes associations json",
-  "ec4d8d0df461c3b7": "personnalisations modifications de T3 Code supprimer réparer customizations delete repair",
   "fd99201d73f2bd1d": "fenêtre capture capture d’écran",
   "e3a45cb8f4591ace": "Inclure le texte de l’app",
   "ef7d949a7115d9aa": "capture données d’accessibilité texte structure interface éléments confidentialité omettre contexte agent",
@@ -21076,21 +20980,6 @@
   "4845d80ee1fe19a3": "Jusqu’à résolution",
   "8ecce321b138f497": "Pendant 1 heure",
   "ade891d044b9530c": "Jusqu’à demain",
-  "ede801912d5876f1": ["Supprimer ", ["count"], " mods qui ne sont plus compatibles ?"],
-  "2dc35815f375f0e0": "Restauration de vos mods après la mise à jour…",
-  "85af7673e4984a41": "Passage à vos mods…",
-  "aa5cf997e934c37f": "Vos mods s’activent dès que les fils en cours sont terminés.",
-  "bc03a28db28170a4": "Redémarrer maintenant",
-  "b018ebbd00b4c1f3": "Vos mods sont en pause depuis la mise à jour.",
-  "1285d6910008f432": [
-    "« ",
-    ["title"],
-    " » n’est plus compatible avec cette version de T3 Code. Demandez dans un fil de le réparer."
-  ],
-  "f48b7389a31195ee": [
-    ["count"],
-    " de vos mods ne sont plus compatibles avec cette version de T3 Code. Demandez dans un fil de les réparer."
-  ],
   "7737f15cc36390b8": ", a besoin de vous",
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
@@ -21270,7 +21159,6 @@
       }
     ]
   ],
-  "05c953d942199bee": "Mise à jour prête à être téléchargée",
   "bf9b64067962d8fa": "Nouveautés",
   "bfb881c6040ecffa": [
     "Modifications dans ",
@@ -21312,7 +21200,6 @@
       }
     ]
   ],
-  "14eb31f3eb6dda11": "Mettre à jour",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21349,8 +21236,10 @@
       }
     ]
   ],
+  "14eb31f3eb6dda11": "Mettre à jour",
   "3d9a2f6b9c114039": "Fournisseurs",
   "f4baf8deafbb227d": "Ignorés",
+  "f938bb483eb3d189": "redémarre en dernier",
   "c7a96a282279387e": "mettez à jour T3 Code sur cette machine",
   "4a537961b4c9ed6d": "non connecté",
   "b65827a0bb2842d9": "nécessite une mise à jour manuelle",
@@ -21987,6 +21876,7 @@
   "e9fa2a9e07bc739a": "Ouvrir sur sa propre page",
   "8d190462c2dd9550": "Fermer le panneau",
   "c39d3d15fe08b066": "Cette exécution ne le mentionne plus.",
+  "cfb5a6c51e948b3f": "Ce lien n’indique pas de quelle exécution cela provient.",
   "115c69de3202f664": "Ouvrir",
   "a7cada74ffde72c4": [
     [
@@ -22436,5 +22326,129 @@
   "8a7fde7c3ead39fc": "Guide de revue prêt",
   "6d7f7e9d1c304fbf": "Échec du guide de revue",
   "3c0251c48f1b09b1": "Ouvrir le guide",
-  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue"
+  "f105ebba00bd4f07": "Impossible de démarrer un guide de revue",
+  "4cf9f622f256004d": "Dossier de travail introuvable",
+  "fcd156036dc2d6e9": "Impossible de changer l’espace de travail.",
+  "a4c53bf5d0a7ed47": "Dossier du projet mis à jour",
+  "89b07083f1587c13": "Espace de travail de la conversation mis à jour",
+  "e7bd97e7e42f893c": "Choisir un dossier de travail",
+  "39db243430e8a76e": "Utiliser ce dossier",
+  "58dcadb35e8e5fce": "Choisissez un dossier sur la machine de la conversation.",
+  "37217296b2d03faf": "Déplacer vers un projet…",
+  "16a8dea865f34121": "Projet de destination",
+  "0ee67c40e79362f8": "Dossier de travail introuvable",
+  "32cfc1bf9dd250a7": "Changer le dossier du projet",
+  "23e7449cfd05fb45": "Choisir un dossier",
+  "9f7c800f44d9f94c": "Continuer sans projet",
+  "8c9cb890056dbc1b": "Déplacer la conversation vers un projet",
+  "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
+  "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
+  "6837963e9a802a65": "Dossier actuel",
+  "cf13d3cec58613fb": "Aucun projet",
+  "dbdefddd97dbdbac": "Déplacer le fil",
+  "1d45e88138b4a837": "Mise à jour prête à être téléchargée",
+  "f44a122983fb1952": "Mise à jour prête à être installée",
+  "c8bac68c57d8335f": [
+    "Serveurs vers",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "v": "v"
+      }
+    }
+  ],
+  "267af52e249cfb1b": "Appliqué",
+  "14da901893261c2a": "Fermé sans appliquer",
+  "4707e01806b294c1": "Impossible de traiter cette décision de personnalisation.",
+  "dca3168fce11507f": "Cette machine n'a pas répondu.",
+  "3e3b4573f6cb7741": "Cette machine n'est pas connectée pour le moment.",
+  "7fedfc14c2285e73": "Aucun mod appliqué à copier.",
+  "62095a5b4695d486": [
+    "Elle utilise T3 Code ",
+    ["version"],
+    ". Mettez-la d'abord à jour vers ",
+    ["wanted"],
+    "."
+  ],
+  "7b3e2cd70e3868cc": "Impossible de télécharger le mod depuis la machine où il a été créé.",
+  "6d98b240b08b1e55": "Cette machine n'a pas pu recevoir le mod.",
+  "667301c6ec448af0": "Elle n'est pas encore revenue. Vérifiez cette machine.",
+  "0bff70b580389013": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Appliquer à ", ["count"], " machine ?"],
+        "other": ["Appliquer à ", ["count"], " machines ?"]
+      }
+    ]
+  ],
+  "623a4ae2ee886e2a": ["Utilise ", ["version"], ", mettez-la d'abord à jour"],
+  "faa16d0811cb7ed3": "Appliquer et redémarrer",
+  "3b27a6a490c52fa4": "Appliquer",
+  "204167c06dc9fb6e": "Status",
+  "d00b2eac6b5a2c56": "Exclue",
+  "de877e050078eea2": "Redémarre",
+  "e12076d735461ee2": "Pas de redémarrage",
+  "9f7e11e10f43ec0f": "Redémarrer",
+  "d8eca5a03471fa48": "Copie…",
+  "36b99c05305be15f": "En attente de redémarrage…",
+  "570e5d8a2231b859": "Pas encore redémarrée",
+  "9c93d3f4835f0990": "Redémarrez T3 Code sur cette machine pour y passer.",
+  "64ca78f3f3d2bbd5": "Non appliqué",
+  "a4046a0e3efd131c": "L'aperçu a démarré, mais cette application n'a pas pu l'ouvrir.",
+  "fb1be8e3a6142c52": ["Appliquer la personnalisation de T3 Code : ", ["title"]],
+  "ef8d2b28d48cd4f5": "Refus en cours...",
+  "b3b64259d6648e1d": "Refuser",
+  "2ab54da4b8610028": "Démarrage de l'aperçu...",
+  "a375dcd0b23c850d": "Aperçu",
+  "f26a0e5407766448": "Application en cours...",
+  "653c01665814099c": [
+    "Voir la modification (",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " fichier"],
+        "other": [["count"], " fichiers"]
+      }
+    ],
+    ")"
+  ],
+  "475e6fcec067653d": "L'appliquer redémarre T3 Code, ce qui interrompt les fils en cours.",
+  "c037476cb1c9b9f3": "L'aperçu est ouvert dans le navigateur. Il exécute ce build sur des données de test vides, vos fils n'y sont donc pas.",
+  "6014d4d7768df738": "Seule une personne autorisée à piloter des agents sur cette machine peut prévisualiser ou appliquer des personnalisations.",
+  "67c089b7d02a9590": "La modification est plus longue que ce qui est affiché ici. Demandez le diff complet à l'agent.",
+  "e17cd50f0e42ef32": "Les modifications enregistrées sont déplacées dans le dossier mods-removed de T3 Code.",
+  "6e7b71d593ccd51b": "Activé",
+  "260ed1923412e3e0": "Activé après un redémarrage",
+  "49a92fa2612c5a5a": "En pause depuis la mise à jour",
+  "da3fd814b5664648": "À réparer",
+  "fa4ed45b81d0e128": "Désactivé",
+  "36f6371ba5ee10ab": "Pour le supprimer, demandez d’abord dans un fil de désactiver vos mods.",
+  "e086ab078e537b8d": "Demandez dans un fil de le réparer, ou supprimez-le.",
+  "36b31f08cef700d2": ["Supprimer « ", ["title"], " » ?"],
+  "dda0b75fc5854fda": "Supprimer",
+  "6f461ed31aa776b2": "Aucun mod pour l’instant",
+  "89c706bde1ad2b12": "Demandez dans n’importe quel fil de changer l’apparence ou le fonctionnement de T3 Code. Chaque modification appliquée apparaît ici.",
+  "b99a29f5b17c2379": "Mods",
+  "ec4d8d0df461c3b7": "personnalisations modifications de T3 Code supprimer réparer customizations delete repair",
+  "ede801912d5876f1": ["Supprimer ", ["count"], " mods qui ne sont plus compatibles ?"],
+  "2dc35815f375f0e0": "Restauration de vos mods après la mise à jour…",
+  "85af7673e4984a41": "Passage à vos mods…",
+  "aa5cf997e934c37f": "Vos mods s’activent dès que les fils en cours sont terminés.",
+  "bc03a28db28170a4": "Redémarrer maintenant",
+  "b018ebbd00b4c1f3": "Vos mods sont en pause depuis la mise à jour.",
+  "1285d6910008f432": [
+    "« ",
+    ["title"],
+    " » n’est plus compatible avec cette version de T3 Code. Demandez dans un fil de le réparer."
+  ],
+  "f48b7389a31195ee": [
+    ["count"],
+    " de vos mods ne sont plus compatibles avec cette version de T3 Code. Demandez dans un fil de les réparer."
+  ]
 }
