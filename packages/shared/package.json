@@ -731,6 +731,10 @@
       "types": "./src/assistantInsights.ts",
       "import": "./src/assistantInsights.ts"
     },
+    "./hostRequest": {
+      "types": "./src/hostRequest.ts",
+      "import": "./src/hostRequest.ts"
+    },
     "./runtimeOverride": {
       "types": "./src/runtimeOverride.ts",
       "import": "./src/runtimeOverride.ts"
