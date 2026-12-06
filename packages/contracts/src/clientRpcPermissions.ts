@@ -119,6 +119,8 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.modsPackBuild]: AuthOrchestrationOperateScope,
   [WS_METHODS.modsRestart]: AuthOrchestrationOperateScope,
   [WS_METHODS.modsPrepareForUpdate]: AuthOrchestrationOperateScope,
+  // Starts agent threads, and what they make runs on that machine after the update.
+  [WS_METHODS.modsRepairForUpdate]: AuthOrchestrationOperateScope,
   [WS_METHODS.modsDelete]: AuthOrchestrationOperateScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;

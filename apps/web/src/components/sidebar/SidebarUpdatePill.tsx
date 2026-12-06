@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
 import { type DesktopBridge, type DesktopUpdateState } from "@t3tools/contracts";
@@ -12,6 +13,14 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { cn } from "../../lib/utils";
 import { ensureLocalApi } from "../../localApi";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
+import { useEnvironments } from "../../state/environments";
+import {
+  modsAheadOf,
+  modsAheadSettled,
+  modStatusesAtom,
+  readyModsForUpdate,
+  unrepairedMods,
+} from "../../state/mods";
 import { usePrimaryManagedPolicy } from "../../state/managedPolicy";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import {
@@ -43,6 +52,7 @@ import {
 import { SidebarUpdateReleaseNotes } from "./SidebarUpdateReleaseNotes";
 import { SidebarUpdateCapsule } from "./SidebarUpdateCapsule";
 import { UpdateEverythingDialog } from "./UpdateEverythingDialog";
+import { UpdateModsSection } from "./UpdateModsSection";
 import type { UpdateEverythingRun, UpdateRunLocalState } from "./updateEverything.logic";
 import {
   clearSavedUpdateEverythingResult,
@@ -241,13 +251,19 @@ function SidebarUpdateControl() {
     state && action !== "none" ? getDesktopUpdateDownloadedVersion(state) : null;
   const everything = useUpdateEverything(localUpdateVersion, undefined, isConfirmingEverything);
   const checkProviderUpdates = useCheckProviderUpdates();
+  const { environments } = useEnvironments();
+  // Mods are built ahead for the version this app's own update offers.
+  const modsVersion = localUpdateVersion ?? everything.version;
+  const modsAhead = modsAheadOf(useAtomValue(modStatusesAtom), modsVersion);
+  const [modWait, setModWait] = useState<AbortController | null>(null);
   const runsEverything = everything.hasUpdates && !isDownloading;
-  // A local update alone still confirms through the dialog when it would leave servers behind.
+  // A local update alone still confirms through the dialog when it would leave servers behind,
+  // or when the user's mods need to get ready for it.
   const confirmsEverything =
     runsEverything ||
     (localUpdateVersion !== null &&
       !isDownloading &&
-      everything.rows.some((row) => row.skipped !== null));
+      (everything.rows.some((row) => row.skipped !== null) || modsAhead.length > 0));
   const run = useUpdateEverythingRun();
   const isRunningEverything = run !== null;
   const showCheckIcon = shouldShowDesktopUpdateCheckIcon({
@@ -266,15 +282,17 @@ function SidebarUpdateControl() {
     !showUpdateDetails && !showCheckIcon
       ? getDesktopUpdateIdleTooltip(state, updatesDenial, messages)
       : null;
-  const tooltip = runsEverything
-    ? everything.summary
-    : showUpdateDetails
-      ? state
-        ? getDesktopUpdateButtonTooltip(state, messages)
-        : gt`Update available`
-      : showCheckIcon
-        ? gt`Checking for updates…`
-        : (idleTooltip?.title ?? gt`Check for updates`);
+  const tooltip = modWait
+    ? gt`Updating once your mods are ready`
+    : runsEverything
+      ? everything.summary
+      : showUpdateDetails
+        ? state
+          ? getDesktopUpdateButtonTooltip(state, messages)
+          : gt`Update available`
+        : showCheckIcon
+          ? gt`Checking for updates…`
+          : (idleTooltip?.title ?? gt`Check for updates`);
   const disabled = showCheckIcon
     ? true
     : runsEverything
@@ -415,6 +433,32 @@ function SidebarUpdateControl() {
     setIsActionPending(false);
   };
 
+  // The update waits until each machine's mods are built for it, repaired first if they need it.
+  const confirmEverything = async () => {
+    if (
+      modsVersion === null ||
+      (modsAheadSettled(modsAhead) && unrepairedMods(modsAhead).length === 0)
+    ) {
+      return runEverything();
+    }
+    const wait = new AbortController();
+    setModWait(wait);
+    const failures = await readyModsForUpdate(modsVersion, wait.signal);
+    setModWait(null);
+    // Cancelled, or the user started the update without waiting.
+    if (wait.signal.aborted) return;
+    for (const failure of failures) {
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt`Could not fix your mods`,
+          description: failure,
+        }),
+      );
+    }
+    void runEverything();
+  };
+
   const handleCheckAnimationIteration = () => {
     setIsCheckAnimationLatched(
       shouldContinueDesktopUpdateCheckAnimation({
@@ -424,17 +468,43 @@ function SidebarUpdateControl() {
     );
   };
 
+  const labels = new Map(
+    environments.map((environment) => [environment.environmentId, environment.label]),
+  );
   const confirmDialog = (
     <UpdateEverythingDialog
       open={isConfirmingEverything}
-      onOpenChange={setIsConfirmingEverything}
+      onOpenChange={(open) => {
+        if (!open) modWait?.abort();
+        setIsConfirmingEverything(open);
+      }}
       version={everything.version}
       serversOnly={localUpdateVersion === null}
       providerCount={everything.providerCount}
       rows={everything.rows}
       restarts={everything.restarts}
       checking={providerCheck === "dialog"}
-      onConfirm={() => void runEverything()}
+      onConfirm={() => void confirmEverything()}
+      {...(unrepairedMods(modsAhead).length > 0 ? { confirmLabel: gt`Fix and update` } : {})}
+      mods={
+        modsAhead.length > 0 ? (
+          <UpdateModsSection
+            machines={modsAhead.map((machine) => ({
+              ...machine,
+              label: labels.get(machine.environmentId) ?? machine.environmentId,
+            }))}
+            onOpenThread={() => setIsConfirmingEverything(false)}
+          />
+        ) : null
+      }
+      onUpdateNow={
+        modWait === null
+          ? null
+          : () => {
+              modWait.abort();
+              void runEverything();
+            }
+      }
     />
   );
 

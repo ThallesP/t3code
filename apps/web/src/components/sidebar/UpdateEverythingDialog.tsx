@@ -3,7 +3,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { ChevronRightIcon } from "lucide-react";
 import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
-import { Fragment, type RefObject, useRef } from "react";
+import { Fragment, type ReactNode, type RefObject, useRef } from "react";
 
 import { environmentThreadShells } from "~/state/threads";
 import {
@@ -19,6 +19,7 @@ import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { ScrollArea } from "../ui/scroll-area";
+import { Spinner } from "../ui/spinner";
 import type { RestartingMachine, UpdateEverythingRow } from "./updateEverything.logic";
 
 const isRunning = (status: string) =>
@@ -61,6 +62,10 @@ interface UpdateEverythingDialogProps {
   readonly busy?: boolean;
   /** Machines are still looking for provider updates, so more rows can appear. */
   readonly checking?: boolean;
+  /** What the update does to the user's mods. */
+  readonly mods?: ReactNode;
+  /** The update waits for the user's mods to be ready for it; this starts it anyway. */
+  readonly onUpdateNow?: (() => void) | null;
 }
 
 type UpdateEverythingDialogContentProps = Omit<
@@ -110,6 +115,8 @@ function UpdateEverythingDialogContent({
   disabledReason = null,
   busy = false,
   checking = false,
+  mods = null,
+  onUpdateNow = null,
 }: UpdateEverythingDialogContentProps) {
   const gt = useGT();
   const m = useMessages();
@@ -117,7 +124,7 @@ function UpdateEverythingDialogContent({
   const updating = rows.filter((row) => row.app !== null || row.providers.length > 0);
   const skipped = rows.filter((row) => row.skipped !== null);
   const hasNothingToUpdate = title === undefined && updating.length === 0;
-  const hasBody = notes.length > 0 || updating.length > 0 || skipped.length > 0;
+  const hasBody = notes.length > 0 || updating.length > 0 || skipped.length > 0 || mods !== null;
 
   return (
     <>
@@ -177,6 +184,7 @@ function UpdateEverythingDialogContent({
                 {note}
               </p>
             ))}
+            {mods}
             {/* Machine names truncate first. Provider lists wrap between names, never inside one. */}
             {updating.length > 0 ? (
               <div
@@ -276,12 +284,24 @@ function UpdateEverythingDialogContent({
         <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
           <T>Cancel</T>
         </AlertDialogClose>
-        <Button
-          disabled={disabledReason !== null || busy || hasNothingToUpdate}
-          onClick={onConfirm}
-        >
-          {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
-        </Button>
+        {onUpdateNow !== null ? (
+          <>
+            <Button variant="outline" onClick={onUpdateNow}>
+              {gt`Update now`}
+            </Button>
+            <Button disabled>
+              <Spinner />
+              {gt`Waiting for mods…`}
+            </Button>
+          </>
+        ) : (
+          <Button
+            disabled={disabledReason !== null || busy || hasNothingToUpdate}
+            onClick={onConfirm}
+          >
+            {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
+          </Button>
+        )}
       </AlertDialogFooter>
     </>
   );

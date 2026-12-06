@@ -143,6 +143,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.modsPackBuild]: "mods",
   [WS_METHODS.modsRestart]: "mods",
   [WS_METHODS.modsPrepareForUpdate]: "mods",
+  [WS_METHODS.modsRepairForUpdate]: "mods",
   [WS_METHODS.modsDelete]: "mods",
   [WS_METHODS.modsSubscribeStatus]: "mods",
   [WS_METHODS.guestShareCreate]: "guest-share",

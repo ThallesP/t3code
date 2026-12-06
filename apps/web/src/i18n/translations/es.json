@@ -23110,5 +23110,23 @@
   "f48b7389a31195ee": [
     ["count"],
     " de tus mods ya no encajan con esta versión de T3 Code. Pide en un hilo que los reparen."
+  ],
+  "8000e01e4579260e": "Se actualizará cuando tus mods estén listos",
+  "46123dae8a6ad990": "No se pudieron arreglar tus mods",
+  "f5f5f6677e8d5a63": "Arreglar y actualizar",
+  "c43135d6c4bc11aa": "Esperando a los mods…",
+  "a344e2a8ab7c51f5": "Comprobando tus mods con esta versión…",
+  "c8b747aed114f468": [
+    "“",
+    ["title"],
+    "” no encaja con esta versión. Un agente lo arregla con tu modelo predeterminado antes de actualizar."
+  ],
+  "ea1e07964017997c": ["Preparando “", ["title"], "” para un agente…"],
+  "72d0bf17c57d008a": ["Un agente está arreglando “", ["title"], "”."],
+  "a657625080b8fa4e": ["“", ["title"], "” está arreglado. Compilándolo para esta versión…"],
+  "90a56ddb843ca4e7": [
+    "No se pudo arreglar “",
+    ["title"],
+    "”. Seguirá desactivado tras la actualización."
   ]
 }

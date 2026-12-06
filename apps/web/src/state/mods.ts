@@ -376,6 +376,83 @@ function buildModsAheadOfUpdate(): void {
   }
 }
 
+export type ModsAhead = NonNullable<ModsStatusResult["ahead"]>;
+
+/** Machines that built the user's mods ahead of the update to `version`, with what they found. */
+export const modsAheadOf = (
+  statuses: ReadonlyMap<EnvironmentId, ModsStatusResult>,
+  version: string | null,
+) =>
+  [...statuses].flatMap(([environmentId, status]) =>
+    version !== null && status.ahead?.version === version
+      ? [{ environmentId, ahead: status.ahead }]
+      : [],
+  );
+
+const repairing = (mod: ModsAhead["unfit"][number]) =>
+  mod.repair !== undefined && mod.repair.state !== "failed";
+
+/** Mods an agent still has to be started on before the update. */
+export const unrepairedMods = (machines: ReturnType<typeof modsAheadOf>) =>
+  machines.flatMap(({ environmentId, ahead }) =>
+    ahead.state === "ready"
+      ? ahead.unfit.filter((mod) => mod.repair === undefined).map((mod) => ({ environmentId, mod }))
+      : [],
+  );
+
+/** Nothing to wait for: every machine is done building, and no repair is under way. */
+export const modsAheadSettled = (machines: ReturnType<typeof modsAheadOf>) =>
+  machines.every(({ ahead }) => ahead.state !== "checking" && !ahead.unfit.some(repairing));
+
+/**
+ * Starts an agent on each mod that does not fit `version`, then resolves once every machine is
+ * done: its mods built for that version, repaired or left out. Resolves early when `signal`
+ * aborts. Returns why a machine could not start its repairs.
+ */
+export function readyModsForUpdate(
+  version: string,
+  signal: AbortSignal,
+): Promise<ReadonlyArray<string>> {
+  const asked = new Set<EnvironmentId>();
+  const pending = new Set<EnvironmentId>();
+  const failures: Array<string> = [];
+  return new Promise((resolve) => {
+    let stop = () => {};
+    let done = false;
+    const finish = () => {
+      done = true;
+      stop();
+      resolve(failures);
+    };
+    const check = () => {
+      if (done) return;
+      const machines = modsAheadOf(appAtomRegistry.get(modStatusesAtom), version);
+      for (const environmentId of new Set(
+        unrepairedMods(machines).map((entry) => entry.environmentId),
+      )) {
+        if (asked.has(environmentId)) continue;
+        asked.add(environmentId);
+        pending.add(environmentId);
+        void run(serverEnvironment.modsRepairForUpdate, { environmentId, input: { version } })
+          .then(async (started) => {
+            if (!started.ok) failures.push(started.message);
+            // Its answer says the repairs started; this sees them before deciding it is done.
+            await refreshModStatus(environmentId);
+          })
+          .finally(() => {
+            pending.delete(environmentId);
+            check();
+          });
+      }
+      if (pending.size === 0 && modsAheadSettled(machines)) finish();
+    };
+    if (signal.aborted) return resolve(failures);
+    signal.addEventListener("abort", finish, { once: true });
+    stop = appAtomRegistry.subscribe(modStatusesAtom, check);
+    check();
+  });
+}
+
 /** True while a machine still has something to do before it runs the user's mods. */
 const unsettled = (status: ModsStatusResult) =>
   status.paused !== undefined || status.restartPending;

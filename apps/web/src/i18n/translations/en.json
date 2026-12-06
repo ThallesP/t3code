@@ -22824,5 +22824,19 @@
   "f48b7389a31195ee": [
     ["count"],
     " of your mods no longer fit this T3 Code version. Ask in a thread to repair them."
-  ]
+  ],
+  "8000e01e4579260e": "Updating once your mods are ready",
+  "46123dae8a6ad990": "Could not fix your mods",
+  "f5f5f6677e8d5a63": "Fix and update",
+  "c43135d6c4bc11aa": "Waiting for mods…",
+  "a344e2a8ab7c51f5": "Checking your mods against this version…",
+  "c8b747aed114f468": [
+    "“",
+    ["title"],
+    "” doesn't fit this version. An agent fixes it with your default model before the update."
+  ],
+  "ea1e07964017997c": ["Getting “", ["title"], "” ready for an agent…"],
+  "72d0bf17c57d008a": ["An agent is fixing “", ["title"], "”."],
+  "a657625080b8fa4e": ["“", ["title"], "” is fixed. Building it for this version…"],
+  "90a56ddb843ca4e7": ["Could not fix “", ["title"], "”. It stays off after the update."]
 }

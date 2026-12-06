@@ -24751,5 +24751,23 @@
   "f48b7389a31195ee": [
     ["count"],
     " of your mods no longer fit this T3 Code version. Ask in a thread to repair them."
+  ],
+  "8000e01e4579260e": "Aktualizacja, gdy tylko twoje mody będą gotowe",
+  "46123dae8a6ad990": "Nie udało się naprawić twoich modów",
+  "f5f5f6677e8d5a63": "Napraw i zaktualizuj",
+  "c43135d6c4bc11aa": "Czekam na mody…",
+  "a344e2a8ab7c51f5": "Sprawdzanie twoich modów z tą wersją…",
+  "c8b747aed114f468": [
+    "„",
+    ["title"],
+    "” nie pasuje do tej wersji. Agent naprawi go twoim domyślnym modelem przed aktualizacją."
+  ],
+  "ea1e07964017997c": ["Przygotowywanie „", ["title"], "” dla agenta…"],
+  "72d0bf17c57d008a": ["Agent naprawia „", ["title"], "”."],
+  "a657625080b8fa4e": ["„", ["title"], "” jest naprawiony. Budowanie dla tej wersji…"],
+  "90a56ddb843ca4e7": [
+    "Nie udało się naprawić „",
+    ["title"],
+    "”. Po aktualizacji pozostanie wyłączony."
   ]
 }

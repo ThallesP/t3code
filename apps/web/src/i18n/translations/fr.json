@@ -23227,5 +23227,23 @@
   "f48b7389a31195ee": [
     ["count"],
     " de vos mods ne sont plus compatibles avec cette version de T3 Code. Demandez dans un fil de les réparer."
+  ],
+  "8000e01e4579260e": "Mise à jour dès que vos mods sont prêts",
+  "46123dae8a6ad990": "Impossible de réparer vos mods",
+  "f5f5f6677e8d5a63": "Réparer et mettre à jour",
+  "c43135d6c4bc11aa": "En attente des mods…",
+  "a344e2a8ab7c51f5": "Vérification de vos mods avec cette version…",
+  "c8b747aed114f468": [
+    "« ",
+    ["title"],
+    " » ne convient plus à cette version. Un agent le répare avec votre modèle par défaut avant la mise à jour."
+  ],
+  "ea1e07964017997c": ["Préparation de « ", ["title"], " » pour un agent…"],
+  "72d0bf17c57d008a": ["Un agent répare « ", ["title"], " »."],
+  "a657625080b8fa4e": ["« ", ["title"], " » est réparé. Compilation pour cette version…"],
+  "90a56ddb843ca4e7": [
+    "Impossible de réparer « ",
+    ["title"],
+    " ». Il reste désactivé après la mise à jour."
   ]
 }

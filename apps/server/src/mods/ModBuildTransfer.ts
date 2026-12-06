@@ -6,6 +6,7 @@ import {
   type ModsPackBuildInput,
   type ModsPackBuildResult,
   type ModsPrepareForUpdateInput,
+  type ModsRepairForUpdateInput,
   ModsRequestError,
   type ModsStatusResult,
 } from "@t3tools/contracts";
@@ -40,6 +41,7 @@ import { base64UrlDecodeUtf8, base64UrlEncode } from "../auth/utils.ts";
 import * as ServerConfig from "../config.ts";
 import { restartAnywhere } from "../serverRestart.ts";
 import { forkParked } from "../serverActivation.ts";
+import * as ModRepair from "./ModRepair.ts";
 import * as ModService from "./ModService.ts";
 
 const PACK_ROUTE_PREFIX = "/api/mods/pack";
@@ -80,6 +82,9 @@ export class ModBuildTransfer extends Context.Service<
     readonly restart: Effect.Effect<void, ModsRequestError>;
     /** Starts building the applied mods for the version an update will install. */
     readonly prepareForUpdate: (input: ModsPrepareForUpdateInput) => Effect.Effect<void>;
+    readonly repairForUpdate: (
+      input: ModsRepairForUpdateInput,
+    ) => Effect.Effect<void, ModsRequestError>;
     readonly deleteMod: (input: ModsDeleteInput) => Effect.Effect<void, ModsRequestError>;
     /** The status again after each change, so a change an agent made shows without asking. */
     readonly statusChanges: Stream.Stream<ModsStatusResult>;
@@ -135,6 +140,7 @@ const packsDir = Effect.gen(function* () {
 
 const make = Effect.gen(function* () {
   const modService = yield* ModService.ModService;
+  const modRepair = yield* ModRepair.ModRepair;
   const config = yield* ServerConfig.ServerConfig;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -159,6 +165,8 @@ const make = Effect.gen(function* () {
     const snapshot = yield* modService.status();
     const applied = snapshot.activeOverride;
     const needsRepair = snapshot.mods.filter((mod) => mod.metadata.needsRepair === true);
+    const repairs = yield* modRepair.repairs;
+    const ahead = snapshot.ahead;
     const afterUpdate = {
       ...(snapshot.paused.length > 0
         ? {
@@ -170,6 +178,30 @@ const make = Effect.gen(function* () {
           }
         : {}),
       ...(needsRepair.length > 0 ? { needsRepair: named(needsRepair) } : {}),
+      ...(ahead === null
+        ? {}
+        : {
+            ahead: {
+              version: ahead.version,
+              state: ahead.state,
+              unfit: ahead.unfit.map((mod) => {
+                const repair = repairs.get(mod.metadata.id);
+                return {
+                  ...nameOf(mod),
+                  ...(repair?.version === ahead.version
+                    ? {
+                        repair: {
+                          state: repair.state,
+                          ...(repair.threadId === undefined ? {} : { threadId: repair.threadId }),
+                          ...(repair.detail === undefined ? {} : { detail: repair.detail }),
+                        },
+                      }
+                    : {}),
+                };
+              }),
+              ...(ahead.failure === null ? {} : { failure: ahead.failure }),
+            },
+          }),
       saved: snapshot.mods.map((mod) => ({
         ...nameOf(mod),
         enabled: mod.metadata.enabled,
@@ -250,10 +282,11 @@ const make = Effect.gen(function* () {
         Effect.forkDetach,
       );
     }),
+    repairForUpdate: modRepair.repairForUpdate,
     deleteMod: Effect.fn("ModBuildTransfer.deleteMod")(function* (input) {
       yield* modService.deleteMod({ id: input.id }).pipe(Effect.mapError(requestFailed));
     }),
-    statusChanges: modService.changes.pipe(
+    statusChanges: Stream.merge(modService.changes, modRepair.changes).pipe(
       Stream.mapEffect(() => Effect.option(status)),
       Stream.filter(Option.isSome),
       Stream.map((answer) => answer.value),

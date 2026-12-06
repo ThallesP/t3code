@@ -71,6 +71,7 @@ import * as FeedbackStore from "../feedback/FeedbackStore.ts";
 import * as ModService from "../mods/ModService.ts";
 import * as ModApprovalRequests from "../mods/ModApprovalRequests.ts";
 import * as ModBuildTransfer from "../mods/ModBuildTransfer.ts";
+import * as ModRepair from "../mods/ModRepair.ts";
 import * as WorkspaceFolders from "../workspace/WorkspaceFolders.ts";
 import * as TaskFolderStore from "../workspace/TaskFolderStore.ts";
 
@@ -348,7 +349,13 @@ const layerFeedbackStoreProvided = FeedbackStore.layer.pipe(
 );
 const layerModApprovalProvided = Layer.mergeAll(
   ModApprovalRequests.layer,
-  ModBuildTransfer.layer,
+  ModBuildTransfer.layer.pipe(
+    Layer.provide(
+      ModRepair.layer.pipe(
+        Layer.provide(Layer.merge(layerThreadLaunchProvided, layerManagedProjectFoldersProvided)),
+      ),
+    ),
+  ),
   ModBuildTransfer.restartWhenIdleLayer,
   ModService.rebuildAfterUpdateLayer,
 ).pipe(Layer.provideMerge(ModService.layer), Layer.provide(layerThreadManagementProvided));

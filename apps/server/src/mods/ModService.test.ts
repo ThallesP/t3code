@@ -704,6 +704,75 @@ describe("ModService", () => {
     ),
   );
 
+  it.live(
+    "says ahead of an update which mod does not fit it, and builds a repair that passes its check",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const repoDir = yield* initTestRepo();
+          const modService = yield* ModService.ModService;
+          const { stateDir } = yield* ServerConfig.ServerConfig;
+
+          const { preview } = yield* proposeKeepSettled(repoDir);
+          yield* modService.activateBuild({
+            buildId: preview.buildId,
+            expectedArtifactSha256: preview.artifactSha256,
+          });
+
+          // The next version rewrites the line the mod changes.
+          yield* fs.writeFileString(
+            path.join(repoDir, "feature.ts"),
+            'export const keepScheduledSettled = "never";\nexport const next = true;\n',
+          );
+          yield* runGit(repoDir, ["commit", "-am", "next version"]);
+          yield* runGit(repoDir, ["tag", "v9.9.9"]);
+          const ahead = { version: "9.9.9", sourceDir: repoDir, builder: fakeBuilder };
+          yield* modService.prepareForUpdate(ahead);
+
+          const found = (yield* modService.status()).ahead;
+          assert.equal(found?.version, "9.9.9");
+          assert.equal(found?.state, "ready");
+          assert.deepEqual(
+            found?.unfit.map((mod) => mod.metadata.id),
+            [MOD_ID],
+          );
+          assert.isNull(readPreparedRuntimeOverride(stateDir));
+
+          const repair = { id: MOD_ID, version: "9.9.9", sourceDir: repoDir };
+          const workspace = yield* modService.startRepair({ ...repair, builder: fakeBuilder });
+          assert.isTrue(workspace.conflicted);
+          assert.equal(
+            yield* fs.readFileString(path.join(workspace.workspaceDir, workspace.verifyPath)),
+            VERIFY_KEEP_SETTLED,
+          );
+          // Conflict markers left in place are no repair.
+          assert.isFalse((yield* modService.finishRepair(repair)).passed);
+
+          yield* fs.writeFileString(
+            path.join(workspace.workspaceDir, "feature.ts"),
+            "export const keepScheduledSettled = true;\nexport const next = true;\n",
+          );
+          assert.isTrue((yield* modService.finishRepair(repair)).passed);
+
+          yield* modService.prepareForUpdate({ ...ahead, again: true });
+          assert.deepEqual((yield* modService.status()).ahead?.unfit, []);
+          const prepared = readPreparedRuntimeOverride(stateDir)!;
+          assert.equal(prepared.pointer.baseVersion, "9.9.9");
+          assert.equal(
+            yield* fs.readFileString(prepared.pointer.entryPath!),
+            "export const keepScheduledSettled = true;\nexport const next = true;\n",
+          );
+          // The saved mod keeps its change for the version that runs until the update.
+          assert.include(
+            (yield* modService.listMods())[0]!.patchDiff,
+            "+export const keepScheduledSettled = true;",
+          );
+        }).pipe(Effect.provide(makeLayer("/tmp"))),
+      ),
+  );
+
   it.live("detects ready, already_fixed_upstream, and verify_tampered during upgrade check", () =>
     Effect.scoped(
       Effect.gen(function* () {

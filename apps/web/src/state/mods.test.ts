@@ -57,6 +57,7 @@ vi.mock("./server", async () => {
       modsPackBuild: "pack",
       modsRestart: "restart",
       modsPrepareForUpdate: "prepare",
+      modsRepairForUpdate: "repair",
       modsStatusChanges: ({ environmentId }: { environmentId: string }) => {
         const pushes = state.pushes.get(environmentId) ?? Atom.make<unknown>(AsyncResult.initial());
         state.pushes.set(environmentId, pushes);
@@ -79,6 +80,18 @@ vi.mock("@t3tools/client-runtime/state/runtime", () => ({
     if (machine === undefined) return AsyncResult.failure(null as never);
     if (command === "prepare") {
       state.log.push(`build ahead for ${value.input.version} on ${value.environmentId}`);
+      return AsyncResult.success(undefined);
+    }
+    if (command === "repair") {
+      state.log.push(`repair for ${value.input.version} on ${value.environmentId}`);
+      const ahead = machine.ahead!;
+      state.machines.set(value.environmentId, {
+        ...machine,
+        ahead: {
+          ...ahead,
+          unfit: ahead.unfit.map((mod) => ({ ...mod, repair: { state: "preparing" as const } })),
+        },
+      });
       return AsyncResult.success(undefined);
     }
     if (command === "status") return AsyncResult.success(structuredClone(machine));
@@ -261,4 +274,41 @@ it("shows a change an agent made on a machine as soon as the machine sends it", 
   appAtomRegistry.set(state.pushes.get(VPS)!, AsyncResult.success(settled));
 
   expect(appAtomRegistry.get(modStatusesAtom).get(VPS)?.needsRepair).toBeUndefined();
+});
+
+it("holds an update until each machine's mods are ready, starting one repair per machine", async () => {
+  const { modStatusesAtom, readyModsForUpdate } = await import("./mods");
+  const { appAtomRegistry } = await import("../rpc/atomRegistry");
+  const mod = { id: "keep-thread-settled", title: "Keep thread where it is", patchSha256: "a" };
+  const report = (ahead: NonNullable<ModsStatusResult["ahead"]>) => {
+    const status = { ...running(true), restartPending: false, ahead };
+    state.machines.set(DEV, status);
+    appAtomRegistry.set(modStatusesAtom, new Map([[DEV, status]]));
+  };
+  report({ version: "1.0.1", state: "checking", unfit: [] });
+
+  let ready = false;
+  const waited = readyModsForUpdate("1.0.1", new AbortController().signal).then((failures) => {
+    ready = true;
+    return failures;
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ready).toBe(false);
+
+  report({ version: "1.0.1", state: "ready", unfit: [mod] });
+  await vi.advanceTimersByTimeAsync(0);
+  report({
+    version: "1.0.1",
+    state: "ready",
+    unfit: [{ ...mod, repair: { state: "running", threadId: "thread-1" } }],
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(ready).toBe(false);
+
+  // The repair passed and the build for 1.0.1 now holds the mod.
+  report({ version: "1.0.1", state: "ready", unfit: [] });
+  expect(await waited).toEqual([]);
+  expect(state.log.filter((entry) => entry.startsWith("repair"))).toEqual([
+    `repair for 1.0.1 on ${DEV}`,
+  ]);
 });

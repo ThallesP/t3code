@@ -2639,6 +2639,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:mods:prepare-for-update",
       tag: WS_METHODS.modsPrepareForUpdate,
     }),
+    modsRepairForUpdate: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:mods:repair-for-update",
+      tag: WS_METHODS.modsRepairForUpdate,
+    }),
     modsDelete: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:mods:delete",
       tag: WS_METHODS.modsDelete,

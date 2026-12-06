@@ -39,6 +39,27 @@ export const ModsStatusResult = Schema.Struct({
   ),
   /** Mods an update turned off because they no longer fit this version. */
   needsRepair: Schema.optionalKey(Schema.Array(ModName)),
+  /** What building the applied mods ahead of the update to `version` found. */
+  ahead: Schema.optionalKey(
+    Schema.Struct({
+      version: Schema.String,
+      state: Schema.Literals(["checking", "ready", "failed"]),
+      /** Applied mods that do not fit `version`, and how an agent's repair of each is going. */
+      unfit: Schema.Array(
+        Schema.Struct({
+          ...ModName.fields,
+          repair: Schema.optionalKey(
+            Schema.Struct({
+              state: Schema.Literals(["preparing", "running", "passed", "failed"]),
+              threadId: Schema.optionalKey(Schema.String),
+              detail: Schema.optionalKey(Schema.String),
+            }),
+          ),
+        }),
+      ),
+      failure: Schema.optionalKey(Schema.String),
+    }),
+  ),
   /** Every saved mod, on or off. Absent on servers that cannot delete one. */
   saved: Schema.optionalKey(
     Schema.Array(
@@ -58,6 +79,10 @@ export const ModsPrepareForUpdateInput = Schema.Struct({
   version: Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/)),
 });
 export type ModsPrepareForUpdateInput = typeof ModsPrepareForUpdateInput.Type;
+
+/** Starts an agent, each in its own thread, on every applied mod that does not fit `version`. */
+export const ModsRepairForUpdateInput = ModsPrepareForUpdateInput;
+export type ModsRepairForUpdateInput = typeof ModsRepairForUpdateInput.Type;
 
 /** Deletes one saved mod. A mod in the build that runs is refused until mods are rolled back. */
 export const ModsDeleteInput = Schema.Struct({

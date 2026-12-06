@@ -23132,5 +23132,23 @@
   "f48b7389a31195ee": [
     ["count"],
     " dos seus mods não se encaixam mais nesta versão do T3 Code. Peça em uma thread para consertá-los."
+  ],
+  "8000e01e4579260e": "Atualizando assim que seus mods estiverem prontos",
+  "46123dae8a6ad990": "Não foi possível consertar seus mods",
+  "f5f5f6677e8d5a63": "Consertar e atualizar",
+  "c43135d6c4bc11aa": "Aguardando os mods…",
+  "a344e2a8ab7c51f5": "Verificando seus mods com esta versão…",
+  "c8b747aed114f468": [
+    "“",
+    ["title"],
+    "” não funciona nesta versão. Um agente conserta com seu modelo padrão antes de atualizar."
+  ],
+  "ea1e07964017997c": ["Preparando “", ["title"], "” para um agente…"],
+  "72d0bf17c57d008a": ["Um agente está consertando “", ["title"], "”."],
+  "a657625080b8fa4e": ["“", ["title"], "” foi consertado. Compilando para esta versão…"],
+  "90a56ddb843ca4e7": [
+    "Não foi possível consertar “",
+    ["title"],
+    "”. Ele fica desligado depois da atualização."
   ]
 }
