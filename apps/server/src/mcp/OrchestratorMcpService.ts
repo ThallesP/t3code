@@ -1106,6 +1106,7 @@ function listItemFromShell(
     pinned: shell.pinnedAt != null,
     ...(scope.threadGroups === true && shell.group ? { group: shell.group } : {}),
     ...threadBackgroundWork(shell),
+    waitingForInput: shell.pendingRuntimeRequest !== null,
     parentThreadId: shell.lineage.parentThreadId,
     relationshipToParent: shell.lineage.relationshipToParent,
     ...(shell.delegatedFrom == null ? {} : { delegatedFrom: shell.delegatedFrom }),
@@ -1330,7 +1331,11 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
     case "mod_approval_request":
       return `Asked the user to apply the T3 Code mod "${item.preview.title}": ${item.modApprovalStatus}.`;
     case "handoff_request":
-      return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${item.handoffStatus}.`;
+      return `Asked the user to move this thread${item.label === undefined ? "" : ` to ${item.label}`}: ${
+        item.failure === undefined
+          ? `${item.handoffStatus}.`
+          : `${item.handoffStatus}, but the move failed: ${item.failure}`
+      }`;
     case "link_request":
       return item.linkStatus === "linked"
         ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`
