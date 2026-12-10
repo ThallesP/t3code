@@ -14139,6 +14139,9 @@
     },
     " % sollten jetzt verbraucht sein"
   ],
+  "7a101aceb8045610": [
+    ["count", "plural", { "one": [["count"], " läuft"], "other": [["count"], " laufen"] }]
+  ],
   "267af52e249cfb1b": "Angewendet",
   "14da901893261c2a": "Ohne Anwenden geschlossen",
   "4707e01806b294c1": "Diese Entscheidung zur Anpassung konnte nicht verarbeitet werden."

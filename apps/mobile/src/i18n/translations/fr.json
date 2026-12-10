@@ -14146,6 +14146,9 @@
     },
     " % utilisé à ce stade"
   ],
+  "7a101aceb8045610": [
+    ["count", "plural", { "one": [["count"], " en cours"], "other": [["count"], " en cours"] }]
+  ],
   "267af52e249cfb1b": "Appliqué",
   "14da901893261c2a": "Fermé sans appliquer",
   "4707e01806b294c1": "Impossible de traiter cette décision de personnalisation."

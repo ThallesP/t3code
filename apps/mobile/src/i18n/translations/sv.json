@@ -13947,6 +13947,9 @@
     },
     " % använt vid det här laget"
   ],
+  "7a101aceb8045610": [
+    ["count", "plural", { "one": [["count"], " körs"], "other": [["count"], " körs"] }]
+  ],
   "267af52e249cfb1b": "Tillämpad",
   "14da901893261c2a": "Stängd utan att tillämpas",
   "4707e01806b294c1": "Det gick inte att behandla det här anpassningsbeslutet."
