@@ -241,10 +241,12 @@
       </div>
       <div class="shade"></div>
       <div class="cap" id="cap1">
-        <span class="n">1</span><span>Ask for a change <span class="m">to T3 Code itself.</span></span>
+        <span class="n">1</span
+        ><span>Ask for a change <span class="m">to T3 Code itself.</span></span>
       </div>
       <div class="cap" id="cap2">
-        <span class="n">2</span><span>It's built and checked <span class="m">before you decide.</span></span>
+        <span class="n">2</span
+        ><span>It's built and checked <span class="m">before you decide.</span></span>
       </div>
       <div class="cap" id="cap3">
         <span class="n">3</span><span>Apply it <span class="m">and it's live. No fork.</span></span>
@@ -271,11 +273,11 @@
           frame.contentDocument.getAnimations().forEach((a) => a.cancel());
 
         // Intro title
-        Kit.anim(
-          ".intro",
-          [{ opacity: 1 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }],
-          { at: 0, dur: 2.3, ease: "linear" },
-        );
+        Kit.anim(".intro", [{ opacity: 1 }, { opacity: 1, offset: 0.82 }, { opacity: 0 }], {
+          at: 0,
+          dur: 2.3,
+          ease: "linear",
+        });
         Kit.stagger(".intro h2", 0.1, 0.1, "rise", { y: 22 });
 
         Kit.beats([
@@ -344,7 +346,12 @@
             },
             { t: 5.6, on: "ask-typed >> [data-chat-composer-form]", s: 1.7 },
             { t: 6.2, on: "starting >> [data-timeline-row-id=live-activity-row]", s: 1.6, dy: -40 },
-            { t: 9.2, on: "proposing >> [data-timeline-row-id=live-activity-row]", s: 1.6, dy: -40 },
+            {
+              t: 9.2,
+              on: "proposing >> [data-timeline-row-id=live-activity-row]",
+              s: 1.6,
+              dy: -40,
+            },
             { t: 9.9, on: `card >> ${CARD}`, s: 1.6 },
             { t: 12.5, on: `card >> ${CARD}`, s: 1.6 },
             { t: 13.2, on: "dialog >> [role=alertdialog]", s: 1.7 },
@@ -366,7 +373,13 @@
             { t: 12.3, at: `card >> ${CARD} button:text(Apply)`, dx: 4 },
             { t: 12.6, at: `card >> ${CARD} button:text(Apply)`, click: true },
             { t: 12.9, hidden: true },
-            { t: 13.4, at: "dialog >> [role=alertdialog] button:text(Apply)", dx: 90, dy: 70, hidden: true },
+            {
+              t: 13.4,
+              at: "dialog >> [role=alertdialog] button:text(Apply)",
+              dx: 90,
+              dy: 70,
+              hidden: true,
+            },
             { t: 13.6 },
             { t: 14.3, at: "dialog >> [role=alertdialog] button:text(Apply)", dx: 6 },
             { t: 14.6, at: "dialog >> [role=alertdialog] button:text(Apply)", click: true },

@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Replacing the process image has no Effect API.
 import * as NodeSea from "node:sea";
 
 import * as Effect from "effect/Effect";

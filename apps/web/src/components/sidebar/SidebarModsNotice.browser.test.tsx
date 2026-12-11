@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Written before the rule, like the tests in legacy-mock-soup-allowlist.json; that list is not edited so it merges cleanly.
 import { EnvironmentId, type ModsStatusResult } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -24,12 +25,15 @@ vi.mock("@effect/atom-react", async (importOriginal) => ({
         ? new Map()
         : atom === "dismissed"
           ? []
-          : state.running,
+          : atom === "deletable"
+            ? false
+            : state.running,
 }));
 vi.mock("../../state/mods", () => ({
   modStatusesAtom: "statuses",
   modMachineStepsAtom: "steps",
   dismissedModRepairsAtom: "dismissed",
+  modsDeletableAtom: () => "deletable",
   restartModMachines: state.restart,
   dismissModRepairs: state.dismiss,
 }));

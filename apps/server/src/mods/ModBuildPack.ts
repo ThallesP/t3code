@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Packs are read and written in fixed chunks through one file descriptor.
+// oxlint-disable effecttsgo/node-builtin-import -- Packs are read and written in fixed chunks through one file descriptor.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 

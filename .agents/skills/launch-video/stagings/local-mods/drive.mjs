@@ -53,7 +53,9 @@ try {
 
   const card = page.locator("section[aria-label^='Apply T3 Code customization']");
   await card.waitFor({ timeout: 180_000 });
-  await page.getByText("switches this T3 Code to it", { exact: false }).waitFor({ timeout: 60_000 });
+  await page
+    .getByText("switches this T3 Code to it", { exact: false })
+    .waitFor({ timeout: 60_000 });
   await page.waitForTimeout(800);
   await beat("card");
 

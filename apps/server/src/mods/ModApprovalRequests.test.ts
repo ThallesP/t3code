@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-mock-soup-in-tests -- Written before the rule, like the tests in legacy-mock-soup-allowlist.json; that list is not edited so it merges cleanly.
 import { type ModApprovalPreview, NodeId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";

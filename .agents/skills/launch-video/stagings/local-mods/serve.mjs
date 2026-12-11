@@ -1,7 +1,6 @@
-// One installed-style T3 Code ("MacBook") for the local-mods video. Unlike a dev server it serves a
-// built web client, so Apply really swaps it for the mod's build and the page reloads into it.
-// The mod source is a small git checkout holding the one file the mod edits; its build step copies
-// in the real client built here with or without the mod, by whether that file has the change.
+// One installed-style T3 Code ("MacBook") for the local-mods video. It serves a built web client,
+// so Apply really swaps it for the mod's build. The mod source is a small git checkout of the one
+// file the mod edits; its build step copies in the real client built here with or without the mod.
 // Keeps running; writes <out>/stage.json. Usage: serve.mjs <out-dir>
 import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
@@ -21,7 +20,7 @@ const version = JSON.parse(
   NodeFS.readFileSync(NodePath.join(REPO, "apps/server/package.json"), "utf8"),
 ).version;
 
-// --- The real web client, stock and with the mod (cached across runs) ----------------------
+// The real web client, stock and with the mod (cached across runs).
 function buildClient(name, edit) {
   const dest = NodePath.join(clients, name);
   if (NodeFS.existsSync(NodePath.join(dest, "index.html"))) return dest;
@@ -48,7 +47,7 @@ const moddedClient = buildClient("modded", true);
 NodeFS.rmSync(root, { recursive: true, force: true });
 NodeFS.mkdirSync(root, { recursive: true });
 
-// --- The source mods are made from ---------------------------------------------------------
+// The source mods are made from.
 const files = {
   "package.json": JSON.stringify({ name: "t3code-monorepo", private: true }, null, 2),
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
@@ -86,7 +85,7 @@ git("add", "--all");
 git("commit", "--quiet", "-m", `v${version}`);
 git("tag", `v${version}`);
 
-// --- The agent ------------------------------------------------------------------------------
+// The agent.
 const workspaceFile = NodePath.join(`${source}-mods`, MOD_ID, MOD_FILE);
 const title = (text, match = "") => ({
   match: `"title"[\\s\\S]*${match}`,
@@ -147,7 +146,12 @@ prepareHome(home, {
         { tool: "t3_mod_start", input: { id: MOD_ID } },
         // Long enough for drive.mjs to freeze the start row; the edit rows show a scratch path.
         { wait: 2500 },
-        ...MOD_EDITS.map((edit) => ({ edit: workspaceFile, old: edit.old, new: edit.new, ms: 300 })),
+        ...MOD_EDITS.map((edit) => ({
+          edit: workspaceFile,
+          old: edit.old,
+          new: edit.new,
+          ms: 300,
+        })),
         {
           tool: "t3_mod_propose",
           input: {
@@ -167,7 +171,7 @@ prepareHome(home, {
 });
 NodeFS.writeFileSync(vars, "{}");
 
-// --- The server, serving the built client ---------------------------------------------------
+// The server, serving the built client.
 const port = await freePort();
 const origin = `http://127.0.0.1:${port}`;
 const identity = JSON.parse(NodeFS.readFileSync(NodePath.join(home, "identity.json"), "utf8"));
@@ -204,6 +208,7 @@ const server = NodeChildProcess.spawn(
   },
 );
 const stop = () => {
+  if (server.pid === undefined) return;
   try {
     process.kill(-server.pid, "SIGTERM");
   } catch {}

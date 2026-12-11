@@ -81,6 +81,9 @@ export const layer = McpToolAccess.toLayer(ModsToolkit, {
       const random = yield* SecureRandom.SecureRandom;
 
       const thread = yield* threads.getThreadShell(caller.thread.threadId).pipe(
+        Effect.tapError((cause) =>
+          Effect.logWarning("could not read the thread for a mod approval", { cause }),
+        ),
         Effect.mapError(
           () =>
             new OrchestratorMcpFailure({
@@ -96,6 +99,9 @@ export const layer = McpToolAccess.toLayer(ModsToolkit, {
           : (yield* threads
               .getThreadRecords(caller.thread.threadId, ["runs"], { runIds: [runId] })
               .pipe(
+                Effect.tapError((cause) =>
+                  Effect.logWarning("could not load the run for a mod approval", { cause }),
+                ),
                 Effect.mapError(
                   () =>
                     new OrchestratorMcpFailure({

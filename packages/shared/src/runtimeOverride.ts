@@ -1,5 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Shared with the standalone service launcher and pre-CLI bootstrap, which run without Effect.
-// @effect-diagnostics globalDate:off -- Standalone service launcher runs without Effect DateTime.
+// oxlint-disable effecttsgo/node-builtin-import -- Shared with the standalone service launcher and pre-CLI bootstrap, which run without Effect.
+// oxlint-disable effecttsgo/global-date -- Standalone service launcher runs without Effect DateTime.
 import * as NodeCrypto from "node:crypto";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";

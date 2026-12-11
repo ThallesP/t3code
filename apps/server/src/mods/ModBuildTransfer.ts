@@ -99,9 +99,10 @@ const signedUrl = Effect.fn("ModBuildTransfer.signedUrl")(function* (
   const payload = base64UrlEncode(
     encodeClaims({ ...claims, expiresAt: (yield* Clock.currentTimeMillis) + URL_TTL_MS }),
   );
-  const signature = yield* signer
-    .sign(payload)
-    .pipe(Effect.mapError(() => new ModsRequestError({ message: "Could not sign the link." })));
+  const signature = yield* signer.sign(payload).pipe(
+    Effect.tapError((cause) => Effect.logWarning("could not sign a mod build link", { cause })),
+    Effect.mapError(() => new ModsRequestError({ message: "Could not sign the link." })),
+  );
   return `${prefix}/${payload}.${signature}`;
 });
 
@@ -245,9 +246,10 @@ const make = Effect.gen(function* () {
       };
     }),
     packBuild: Effect.fn("ModBuildTransfer.packBuild")(function* (input) {
-      const packId = yield* random
-        .uuidV4()
-        .pipe(Effect.mapError(() => new ModsRequestError({ message: "Could not pack." })));
+      const packId = yield* random.uuidV4().pipe(
+        Effect.tapError((cause) => Effect.logWarning("could not name a mod build pack", { cause })),
+        Effect.mapError(() => new ModsRequestError({ message: "Could not pack." })),
+      );
       yield* modService
         .packBuild({
           buildId: input.buildId,

@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Only asks whether this process is a single executable.
 import * as NodeSea from "node:sea";
 
 import { type ModApprovalPreview } from "@t3tools/contracts";
