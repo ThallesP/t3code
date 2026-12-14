@@ -21696,6 +21696,8 @@
       }
     ]
   ],
+  "6e0be51e3ed2974f": "Cancelar atualização",
+  "2a0f3a6da283f667": "Continuar aguardando",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21747,6 +21749,16 @@
   ],
   "3d9a2f6b9c114039": "Provedores",
   "f4baf8deafbb227d": "Ignorado",
+  "e03456dd83ffb56f": "Precisa de conserto",
+  "927cb57aa2faa5cc": "Preparando para um agente…",
+  "37528d15f3e90031": "Um agente está consertando",
+  "7ec978d64d6f5e4c": "Consertado, compilando…",
+  "b5a67cbd544be74b": "Sem conserto, fica desligado",
+  "86d8eab0138e03e6": "Volta depois da atualização",
+  "ad5ae0d771d0e55e": "Seus mods",
+  "5895377173f1361c": "Mod",
+  "08bcb3eb0a4aacc3": "Nesta atualização",
+  "7cdca8c5233ddac8": "Um agente conserta os que precisam com seu modelo padrão antes de atualizar.",
   "f938bb483eb3d189": "reinicia por último",
   "c7a96a282279387e": "atualize o T3 Code nessa máquina",
   "4a537961b4c9ed6d": "não conectado",
@@ -23586,20 +23598,5 @@
   ],
   "8000e01e4579260e": "Atualizando assim que seus mods estiverem prontos",
   "46123dae8a6ad990": "Não foi possível consertar seus mods",
-  "f5f5f6677e8d5a63": "Consertar e atualizar",
-  "c43135d6c4bc11aa": "Aguardando os mods…",
-  "a344e2a8ab7c51f5": "Verificando seus mods com esta versão…",
-  "c8b747aed114f468": [
-    "“",
-    ["title"],
-    "” não funciona nesta versão. Um agente conserta com seu modelo padrão antes de atualizar."
-  ],
-  "ea1e07964017997c": ["Preparando “", ["title"], "” para um agente…"],
-  "72d0bf17c57d008a": ["Um agente está consertando “", ["title"], "”."],
-  "a657625080b8fa4e": ["“", ["title"], "” foi consertado. Compilando para esta versão…"],
-  "90a56ddb843ca4e7": [
-    "Não foi possível consertar “",
-    ["title"],
-    "”. Ele fica desligado depois da atualização."
-  ]
+  "f5f5f6677e8d5a63": "Consertar e atualizar"
 }

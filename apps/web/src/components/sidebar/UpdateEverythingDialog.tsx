@@ -19,7 +19,6 @@ import { Button } from "../ui/button";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { ScrollArea } from "../ui/scroll-area";
-import { Spinner } from "../ui/spinner";
 import type { RestartingMachine, UpdateEverythingRow } from "./updateEverything.logic";
 
 const isRunning = (status: string) =>
@@ -66,6 +65,8 @@ interface UpdateEverythingDialogProps {
   readonly mods?: ReactNode;
   /** The update waits for the user's mods to be ready for it; this starts it anyway. */
   readonly onUpdateNow?: (() => void) | null;
+  /** Calls the waiting update off. Closing the dialog leaves it waiting. */
+  readonly onCancelUpdate?: (() => void) | null;
 }
 
 type UpdateEverythingDialogContentProps = Omit<
@@ -117,6 +118,7 @@ function UpdateEverythingDialogContent({
   checking = false,
   mods = null,
   onUpdateNow = null,
+  onCancelUpdate = null,
 }: UpdateEverythingDialogContentProps) {
   const gt = useGT();
   const m = useMessages();
@@ -281,20 +283,27 @@ function UpdateEverythingDialogContent({
         ) : (
           <RestartInterruptionNote restarts={restarts} />
         )}
-        <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
-          <T>Cancel</T>
-        </AlertDialogClose>
         {onUpdateNow !== null ? (
           <>
+            <AlertDialogClose
+              render={<Button variant="outline" />}
+              onClick={() => onCancelUpdate?.()}
+            >
+              {gt`Cancel update`}
+            </AlertDialogClose>
             <Button variant="outline" onClick={onUpdateNow}>
               {gt`Update now`}
             </Button>
-            <Button disabled>
-              <Spinner />
-              {gt`Waiting for mods…`}
-            </Button>
+            <AlertDialogClose ref={cancelRef} render={<Button />}>
+              {gt`Keep waiting`}
+            </AlertDialogClose>
           </>
         ) : (
+          <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
+            <T>Cancel</T>
+          </AlertDialogClose>
+        )}
+        {onUpdateNow !== null ? null : (
           <Button
             disabled={disabledReason !== null || busy || hasNothingToUpdate}
             onClick={onConfirm}

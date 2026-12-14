@@ -21563,6 +21563,8 @@
       }
     ]
   ],
+  "6e0be51e3ed2974f": "Avbryt uppdateringen",
+  "2a0f3a6da283f667": "Fortsätt vänta",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21608,6 +21610,16 @@
   ],
   "3d9a2f6b9c114039": "Leverantörer",
   "f4baf8deafbb227d": "Överhoppad",
+  "e03456dd83ffb56f": "Behöver lagas",
+  "927cb57aa2faa5cc": "Förbereder för en agent…",
+  "37528d15f3e90031": "En agent lagar den",
+  "7ec978d64d6f5e4c": "Lagad, bygger…",
+  "b5a67cbd544be74b": "Kunde inte lagas, förblir av",
+  "86d8eab0138e03e6": "Kommer tillbaka efter uppdateringen",
+  "ad5ae0d771d0e55e": "Dina moddar",
+  "5895377173f1361c": "Modd",
+  "08bcb3eb0a4aacc3": "I den här uppdateringen",
+  "7cdca8c5233ddac8": "En agent lagar de som behöver det med din standardmodell före uppdateringen.",
   "f938bb483eb3d189": "startar om sist",
   "c7a96a282279387e": "uppdatera T3 Code på den datorn",
   "4a537961b4c9ed6d": "inte ansluten",
@@ -23414,16 +23426,5 @@
   ],
   "8000e01e4579260e": "Uppdaterar när dina moddar är redo",
   "46123dae8a6ad990": "Kunde inte laga dina moddar",
-  "f5f5f6677e8d5a63": "Laga och uppdatera",
-  "c43135d6c4bc11aa": "Väntar på moddar…",
-  "a344e2a8ab7c51f5": "Kontrollerar dina moddar mot den här versionen…",
-  "c8b747aed114f468": [
-    "”",
-    ["title"],
-    "” passar inte den här versionen. En agent lagar den med din standardmodell före uppdateringen."
-  ],
-  "ea1e07964017997c": ["Förbereder ”", ["title"], "” för en agent…"],
-  "72d0bf17c57d008a": ["En agent lagar ”", ["title"], "”."],
-  "a657625080b8fa4e": ["”", ["title"], "” är lagad. Bygger den för den här versionen…"],
-  "90a56ddb843ca4e7": ["Kunde inte laga ”", ["title"], "”. Den förblir av efter uppdateringen."]
+  "f5f5f6677e8d5a63": "Laga och uppdatera"
 }

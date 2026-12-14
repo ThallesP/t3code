@@ -175,6 +175,8 @@ const BuildManifestSchema = Schema.fromJsonString(
         title: Schema.String,
         verifySha256: Schema.String,
         patchSha256: Schema.String,
+        /** The mod's change before an agent repaired it for this build's version. */
+        repairedFromSha256: Schema.optionalKey(Schema.String),
       }),
     ),
     createdAt: Schema.String,
@@ -207,6 +209,8 @@ export interface SavedModRecord {
   readonly patchDiff: string;
   readonly dirPath: string;
   readonly verifyTampered: boolean;
+  /** Set while `patchDiff` is a repair not saved into the mod yet: the hash of the saved change. */
+  readonly repairedFromSha256?: string;
 }
 
 export interface ModStatusSnapshot {
@@ -271,6 +275,7 @@ export interface ModBuildDescription {
     readonly id: string;
     readonly title: string;
     readonly patchSha256: string;
+    readonly repairedFromSha256?: string;
   }>;
 }
 
@@ -1452,7 +1457,11 @@ const make = Effect.gen(function* () {
   const withRepairs = (mods: ReadonlyArray<SavedModRecord>, version: string) =>
     Effect.forEach(mods, (mod) =>
       fs.readFileString(repairedPatchPath(version, mod.metadata.id)).pipe(
-        Effect.map((patchDiff) => ({ ...mod, patchDiff })),
+        Effect.map((patchDiff) => ({
+          ...mod,
+          patchDiff,
+          repairedFromSha256: computeTextSha256(mod.patchDiff),
+        })),
         Effect.orElseSucceed(() => mod),
       ),
     );
@@ -1575,7 +1584,8 @@ const make = Effect.gen(function* () {
       // The check is the pinned one, whatever the agent left in the checkout.
       yield* fs.remove(path.join(workspaceDir, verifyPath), { force: true }).pipe(Effect.ignore);
       const patchDiff = yield* readWorkspacePatch(source, `${input.id}@${input.version}`);
-      if (/^(<{7}|>{7}) /m.test(patchDiff)) {
+      // In a diff the markers sit on added lines.
+      if (/^\+(<{7}|>{7}) /m.test(patchDiff)) {
         return { passed: false, detail: "The checkout still has conflict markers." };
       }
       const guardrails = checkPatchGuardrails(patchDiff);
@@ -2234,7 +2244,7 @@ const make = Effect.gen(function* () {
       artifactSha256: manifest.artifactSha256,
       restartRequired: manifest.entryPath !== undefined,
       clientFiles,
-      mods: manifest.mods.map(({ id, title, patchSha256 }) => ({ id, title, patchSha256 })),
+      mods: manifest.mods.map(({ verifySha256: _, ...mod }) => mod),
     };
   });
 
@@ -2722,6 +2732,9 @@ const make = Effect.gen(function* () {
         title: mod.metadata.title,
         verifySha256: mod.metadata.verifySha256,
         patchSha256: computeTextSha256(mod.patchDiff),
+        ...(mod.repairedFromSha256 === undefined
+          ? {}
+          : { repairedFromSha256: mod.repairedFromSha256 }),
       })),
     };
     yield* encodeBuildManifest({

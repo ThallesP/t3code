@@ -21760,6 +21760,8 @@
       }
     ]
   ],
+  "6e0be51e3ed2974f": "Update abbrechen",
+  "2a0f3a6da283f667": "Weiter warten",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21811,6 +21813,16 @@
   ],
   "3d9a2f6b9c114039": "Anbieter",
   "f4baf8deafbb227d": "Übersprungen",
+  "e03456dd83ffb56f": "Muss repariert werden",
+  "927cb57aa2faa5cc": "Wird für einen Agenten vorbereitet…",
+  "37528d15f3e90031": "Ein Agent repariert es",
+  "7ec978d64d6f5e4c": "Repariert, wird gebaut…",
+  "b5a67cbd544be74b": "Nicht repariert, bleibt aus",
+  "86d8eab0138e03e6": "Kommt nach dem Update zurück",
+  "ad5ae0d771d0e55e": "Deine Mods",
+  "5895377173f1361c": "Mod",
+  "08bcb3eb0a4aacc3": "In diesem Update",
+  "7cdca8c5233ddac8": "Was repariert werden muss, repariert ein Agent vor dem Update mit deinem Standardmodell.",
   "f938bb483eb3d189": "startet zuletzt neu",
   "c7a96a282279387e": "T3 Code auf diesem Rechner aktualisieren",
   "4a537961b4c9ed6d": "nicht verbunden",
@@ -23648,20 +23660,5 @@
   ],
   "8000e01e4579260e": "Wird aktualisiert, sobald deine Mods bereit sind",
   "46123dae8a6ad990": "Deine Mods konnten nicht repariert werden",
-  "f5f5f6677e8d5a63": "Reparieren und aktualisieren",
-  "c43135d6c4bc11aa": "Warte auf Mods…",
-  "a344e2a8ab7c51f5": "Deine Mods werden mit dieser Version geprüft…",
-  "c8b747aed114f468": [
-    "„",
-    ["title"],
-    "“ passt nicht zu dieser Version. Ein Agent repariert es vor dem Update mit deinem Standardmodell."
-  ],
-  "ea1e07964017997c": ["„", ["title"], "“ wird für einen Agenten vorbereitet…"],
-  "72d0bf17c57d008a": ["Ein Agent repariert „", ["title"], "“."],
-  "a657625080b8fa4e": ["„", ["title"], "“ ist repariert. Wird für diese Version gebaut…"],
-  "90a56ddb843ca4e7": [
-    "„",
-    ["title"],
-    "“ konnte nicht repariert werden. Es bleibt nach dem Update aus."
-  ]
+  "f5f5f6677e8d5a63": "Reparieren und aktualisieren"
 }

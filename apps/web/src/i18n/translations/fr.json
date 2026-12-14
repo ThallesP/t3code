@@ -21788,6 +21788,8 @@
       }
     ]
   ],
+  "6e0be51e3ed2974f": "Annuler la mise à jour",
+  "2a0f3a6da283f667": "Continuer d’attendre",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21839,6 +21841,16 @@
   ],
   "3d9a2f6b9c114039": "Fournisseurs",
   "f4baf8deafbb227d": "Ignorés",
+  "e03456dd83ffb56f": "À réparer",
+  "927cb57aa2faa5cc": "Préparation pour un agent…",
+  "37528d15f3e90031": "Un agent le répare",
+  "7ec978d64d6f5e4c": "Réparé, compilation…",
+  "b5a67cbd544be74b": "Non réparé, reste désactivé",
+  "86d8eab0138e03e6": "Revient après la mise à jour",
+  "ad5ae0d771d0e55e": "Vos mods",
+  "5895377173f1361c": "Mod",
+  "08bcb3eb0a4aacc3": "Dans cette mise à jour",
+  "7cdca8c5233ddac8": "Un agent répare ceux qui en ont besoin avec votre modèle par défaut avant la mise à jour.",
   "f938bb483eb3d189": "redémarre en dernier",
   "c7a96a282279387e": "mettez à jour T3 Code sur cette machine",
   "4a537961b4c9ed6d": "non connecté",
@@ -23685,20 +23697,5 @@
   ],
   "8000e01e4579260e": "Mise à jour dès que vos mods sont prêts",
   "46123dae8a6ad990": "Impossible de réparer vos mods",
-  "f5f5f6677e8d5a63": "Réparer et mettre à jour",
-  "c43135d6c4bc11aa": "En attente des mods…",
-  "a344e2a8ab7c51f5": "Vérification de vos mods avec cette version…",
-  "c8b747aed114f468": [
-    "« ",
-    ["title"],
-    " » ne convient plus à cette version. Un agent le répare avec votre modèle par défaut avant la mise à jour."
-  ],
-  "ea1e07964017997c": ["Préparation de « ", ["title"], " » pour un agent…"],
-  "72d0bf17c57d008a": ["Un agent répare « ", ["title"], " »."],
-  "a657625080b8fa4e": ["« ", ["title"], " » est réparé. Compilation pour cette version…"],
-  "90a56ddb843ca4e7": [
-    "Impossible de réparer « ",
-    ["title"],
-    " ». Il reste désactivé après la mise à jour."
-  ]
+  "f5f5f6677e8d5a63": "Réparer et mettre à jour"
 }

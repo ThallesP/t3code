@@ -15,6 +15,10 @@ const mocks = vi.hoisted(() => {
     update: null as DesktopUpdateState | null,
     hasUpdates: false,
     rows: [] as ReadonlyArray<UpdateEverythingRow>,
+    run: vi.fn(async () => {}),
+    /** Machines whose mods must get ready before the update, and what ends the wait for them. */
+    modsAhead: [] as ReadonlyArray<unknown>,
+    modsReady: () => {},
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -52,10 +56,20 @@ vi.mock("./useUpdateEverything", async () => {
         rows: mocks.rows,
         machines: [],
         restarts: [],
+        run: mocks.run,
       };
     },
   };
 });
+
+vi.mock("../../state/mods", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../state/mods")>()),
+  modsAheadOf: () => mocks.modsAhead,
+  readyModsForUpdate: () =>
+    new Promise<ReadonlyArray<string>>((resolve) => {
+      mocks.modsReady = () => resolve([]);
+    }),
+}));
 
 function nightlyUpdate(releaseNotes: DesktopUpdateState["releaseNotes"]): DesktopUpdateState {
   return {
@@ -111,6 +125,42 @@ describe("SidebarUpdatePill update everything", () => {
 
     await expect.element(page.getByRole("button", { name: "Cancel" })).toBeVisible();
     expect(checkForUpdate).toHaveBeenCalledOnce();
+  });
+
+  it("closes the dialog while the mods get ready, and updates once they are", async () => {
+    using _bridge = stubGlobal("desktopBridge", {});
+    setup(nightlyUpdate([]), {
+      hasUpdates: true,
+      rows: [
+        { environmentId: null, label: "This Mac", app: "this-app", skipped: null, providers: [] },
+      ],
+    });
+    const mod = { id: "keep-thread", title: "Keep thread where it is", patchSha256: "a" };
+    mocks.modsAhead = [
+      {
+        environmentId: "environment:dev",
+        applied: [mod],
+        ahead: { version: "0.0.50-nightly.2", state: "ready", unfit: [mod] },
+      },
+    ];
+    mocks.run.mockClear();
+    await using screen = await render(<SidebarUpdatePill />);
+    await userEvent.click(screen.getByRole("button", { name: "Update everything" }));
+    await userEvent.click(page.getByRole("button", { name: "Fix and update" }));
+
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+    expect(mocks.run).not.toHaveBeenCalled();
+
+    // The update button opens the dialog on the wait again.
+    await userEvent.click(
+      screen.getByRole("button", { name: "Updating once your mods are ready" }),
+    );
+    await userEvent.click(page.getByRole("button", { name: "Keep waiting" }));
+    await expect.element(page.getByRole("alertdialog")).not.toBeInTheDocument();
+
+    mocks.modsReady();
+    await expect.poll(() => mocks.run).toHaveBeenCalledOnce();
+    mocks.modsAhead = [];
   });
 
   it("avoids an empty 0-machine table and disables Update when only skipped machines remain", async () => {

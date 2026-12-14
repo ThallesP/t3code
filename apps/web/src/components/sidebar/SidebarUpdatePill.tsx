@@ -54,6 +54,7 @@ import {
   PopoverTrigger,
 } from "../ui/popover";
 import { SidebarMenuItem } from "../ui/sidebar";
+import { Spinner } from "../ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import {
   DesktopUpdateStatusIcon,
@@ -502,6 +503,8 @@ function SidebarUpdateControl() {
     }
     const wait = new AbortController();
     setModWait(wait);
+    // The wait goes on behind the app; the update button opens this dialog on it again.
+    setIsConfirmingEverything(false);
     const failures = await readyModsForUpdate(modsVersion, wait.signal);
     setModWait(null);
     // Cancelled, or the user started the update without waiting.
@@ -535,10 +538,8 @@ function SidebarUpdateControl() {
   const confirmDialog = (
     <UpdateEverythingDialog
       open={isConfirmingEverything}
-      onOpenChange={(open) => {
-        if (!open) modWait?.abort();
-        setIsConfirmingEverything(open);
-      }}
+      onOpenChange={setIsConfirmingEverything}
+      {...(modWait === null ? {} : { title: gt`Updating once your mods are ready` })}
       version={everything.version}
       serversOnly={localUpdateVersion === null}
       providerCount={everything.providerCount}
@@ -571,6 +572,7 @@ function SidebarUpdateControl() {
               void runEverything();
             }
       }
+      onCancelUpdate={modWait === null ? null : () => modWait.abort()}
     />
   );
 
@@ -582,7 +584,9 @@ function SidebarUpdateControl() {
 
   let control: ReactNode = null;
   if (canRetryUpdateCheck || showUpdateDetails || showCheckIcon) {
-    const statusIcon = (
+    const statusIcon = modWait ? (
+      <Spinner size="md" />
+    ) : (
       <DesktopUpdateStatusIcon
         key={showCheckIcon ? checkAnimationKey : iconStatus}
         downloadPercent={state?.downloadPercent ?? null}

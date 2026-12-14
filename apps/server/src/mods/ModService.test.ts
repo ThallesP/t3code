@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as NetService from "@t3tools/shared/Net";
 import {
+  computeTextSha256,
   modsPaths,
   readLiveClientAssetsDir,
   readPreparedRuntimeOverride,
@@ -747,8 +748,11 @@ describe("ModService", () => {
             yield* fs.readFileString(path.join(workspace.workspaceDir, workspace.verifyPath)),
             VERIFY_KEEP_SETTLED,
           );
-          // Conflict markers left in place are no repair.
-          assert.isFalse((yield* modService.finishRepair(repair)).passed);
+          // Conflict markers left in place are no repair, in a file the check never reads too.
+          assert.deepEqual(yield* modService.finishRepair(repair), {
+            passed: false,
+            detail: "The checkout still has conflict markers.",
+          });
 
           yield* fs.writeFileString(
             path.join(workspace.workspaceDir, "feature.ts"),
@@ -765,9 +769,13 @@ describe("ModService", () => {
             "export const keepScheduledSettled = true;\nexport const next = true;\n",
           );
           // The saved mod keeps its change for the version that runs until the update.
-          assert.include(
-            (yield* modService.listMods())[0]!.patchDiff,
-            "+export const keepScheduledSettled = true;",
+          const saved = (yield* modService.listMods())[0]!;
+          assert.include(saved.patchDiff, "+export const keepScheduledSettled = true;");
+          // The build names that change, for a machine that still holds it to take this build.
+          const described = yield* modService.describeBuild({ buildId: prepared.pointer.buildId });
+          assert.deepEqual(
+            described.mods.map((mod) => mod.repairedFromSha256),
+            [computeTextSha256(saved.patchDiff)],
           );
         }).pipe(Effect.provide(makeLayer("/tmp"))),
       ),

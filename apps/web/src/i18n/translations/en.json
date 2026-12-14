@@ -21407,6 +21407,8 @@
       }
     ]
   ],
+  "6e0be51e3ed2974f": "Cancel update",
+  "2a0f3a6da283f667": "Keep waiting",
   "3e1a1303f43f8f8d": [
     [
       "count",
@@ -21455,6 +21457,16 @@
   ],
   "3d9a2f6b9c114039": "Providers",
   "f4baf8deafbb227d": "Skipped",
+  "e03456dd83ffb56f": "Needs a fix",
+  "927cb57aa2faa5cc": "Getting ready for an agent…",
+  "37528d15f3e90031": "An agent is fixing it",
+  "7ec978d64d6f5e4c": "Fixed, building…",
+  "b5a67cbd544be74b": "Could not fix, stays off",
+  "86d8eab0138e03e6": "Comes back after the update",
+  "ad5ae0d771d0e55e": "Your mods",
+  "5895377173f1361c": "Mod",
+  "08bcb3eb0a4aacc3": "In this update",
+  "7cdca8c5233ddac8": "An agent fixes the ones that need it with your default model before the update.",
   "f938bb483eb3d189": "restarts last",
   "c7a96a282279387e": "update T3 Code on that machine",
   "4a537961b4c9ed6d": "not connected",
@@ -23267,16 +23279,5 @@
   ],
   "8000e01e4579260e": "Updating once your mods are ready",
   "46123dae8a6ad990": "Could not fix your mods",
-  "f5f5f6677e8d5a63": "Fix and update",
-  "c43135d6c4bc11aa": "Waiting for mods…",
-  "a344e2a8ab7c51f5": "Checking your mods against this version…",
-  "c8b747aed114f468": [
-    "“",
-    ["title"],
-    "” doesn't fit this version. An agent fixes it with your default model before the update."
-  ],
-  "ea1e07964017997c": ["Getting “", ["title"], "” ready for an agent…"],
-  "72d0bf17c57d008a": ["An agent is fixing “", ["title"], "”."],
-  "a657625080b8fa4e": ["“", ["title"], "” is fixed. Building it for this version…"],
-  "90a56ddb843ca4e7": ["Could not fix “", ["title"], "”. It stays off after the update."]
+  "f5f5f6677e8d5a63": "Fix and update"
 }

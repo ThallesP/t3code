@@ -10,6 +10,7 @@ import { UpdateModsSection } from "./UpdateModsSection";
 const DEV = EnvironmentId.make("environment:dev");
 const MAC = EnvironmentId.make("environment:mac");
 const mod = { id: "keep-thread", title: "Keep thread where it is", patchSha256: "a" };
+const other = { id: "wide-chat", title: "Wide chat", patchSha256: "b" };
 
 function show(
   machines: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly ahead: ModsAhead }>,
@@ -37,6 +38,7 @@ function show(
           machines={machines.map((machine) => ({
             ...machine,
             label: machine.environmentId === DEV ? "dev" : "Mac",
+            applied: [mod, other],
           }))}
           onOpenThread={() => {}}
         />
@@ -46,17 +48,23 @@ function show(
   );
 }
 
-it("names the mod that does not fit and what fixes it before the update", async () => {
+const rowOf = (name: RegExp) =>
+  page.getByRole("table", { name: "Your mods" }).getByRole("row", { name });
+
+it("lists each mod with what the update does to it, and what fixes the one that does not fit", async () => {
   await using _ = await show(
     [{ environmentId: DEV, ahead: { version: "0.1.15", state: "ready", unfit: [mod] } }],
     { confirmLabel: "Fix and update" },
   );
-  await expect.element(page.getByText(/doesn't fit this version. An agent fixes it/)).toBeVisible();
+  await expect.element(rowOf(/Keep thread where it is.*Needs a fix/)).toBeVisible();
+  await expect.element(rowOf(/Wide chat.*Ready/)).toBeVisible();
+  await expect.element(page.getByText(/An agent fixes the ones that need it/)).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Fix and update" })).toBeEnabled();
 });
 
-it("shows each machine's progress while the update waits, and can start it anyway", async () => {
+it("shows each machine's progress while the update waits, and can start it or call it off", async () => {
   const updateNow = vi.fn();
+  const cancelUpdate = vi.fn();
   await using _ = await show(
     [
       {
@@ -69,18 +77,18 @@ it("shows each machine's progress while the update waits, and can start it anywa
       },
       { environmentId: MAC, ahead: { version: "0.1.15", state: "checking", unfit: [] } },
     ],
-    { onUpdateNow: updateNow },
+    { onUpdateNow: updateNow, onCancelUpdate: cancelUpdate },
   );
   await expect
-    .element(page.getByText(/^dev: An agent is fixing “Keep thread where it is”\./))
+    .element(rowOf(/Keep thread where it is.*dev.*An agent is fixing it.*Open thread/))
     .toBeVisible();
   await expect.element(page.getByRole("link", { name: "Open thread" })).toBeVisible();
-  await expect
-    .element(page.getByText("Mac: Checking your mods against this version…"))
-    .toBeVisible();
-  await expect.element(page.getByRole("button", { name: /Waiting for mods…/ })).toBeDisabled();
+  await expect.element(rowOf(/Keep thread where it is.*Mac.*Checking…/)).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Keep waiting" })).toBeEnabled();
 
   // Unstyled, the dialog's inert backdrop covers its own buttons, so this clicks the element.
   (page.getByRole("button", { name: "Update now" }).element() as HTMLElement).click();
   expect(updateNow).toHaveBeenCalledOnce();
+  (page.getByRole("button", { name: "Cancel update" }).element() as HTMLElement).click();
+  expect(cancelUpdate).toHaveBeenCalledOnce();
 });

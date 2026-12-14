@@ -5,6 +5,8 @@ const ModName = Schema.Struct({
   title: Schema.String,
   /** Names the change itself: two machines hold the same mod when this is the same. */
   patchSha256: Schema.optionalKey(Schema.String),
+  /** The change an agent repaired this one from for an update: the same mod as one with that hash. */
+  repairedFromSha256: Schema.optionalKey(Schema.String),
 });
 
 /** The build of the user's mods a machine has applied. */

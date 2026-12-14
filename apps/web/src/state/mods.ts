@@ -310,16 +310,19 @@ export async function restartModMachines(targets: ReadonlyArray<EnvironmentId>):
 
 type ModRef = NonNullable<ModsStatusResult["build"]>["mods"][number];
 
+// The same change, or the one an agent repaired it from: a paused machine still names the old one.
 const holds = (mods: ReadonlyArray<ModRef>, mod: ModRef) =>
   mods.some(
     (other) =>
       other.id === mod.id &&
-      other.patchSha256 !== undefined &&
-      other.patchSha256 === mod.patchSha256,
+      mod.patchSha256 !== undefined &&
+      (other.patchSha256 === mod.patchSha256 || other.repairedFromSha256 === mod.patchSha256),
   );
 
-// One try per build and machine: a copy that failed is not sent again every few seconds.
-const caughtUp = new Set<string>();
+const CATCH_UP_RETRY_MS = 30_000;
+const CATCH_UP_TRIES = 5;
+// A copy that failed is sent again a few times, spaced out: the other machine may be restarting.
+const caughtUp = new Map<string, { readonly tries: number; readonly at: number }>();
 
 /**
  * After an update a machine that cannot rebuild its mods itself gets the build of a machine
@@ -341,8 +344,12 @@ async function catchUp(target: EnvironmentId, status: ModsStatusResult): Promise
   );
   const buildId = source?.[1].build?.buildId;
   if (source === undefined || buildId === undefined) return;
-  if (caughtUp.has(`${target}:${buildId}`)) return;
-  caughtUp.add(`${target}:${buildId}`);
+  // A rollout or an earlier copy is still at work there.
+  if (appAtomRegistry.get(modMachineStepsAtom).has(target)) return;
+  const key = `${target}:${buildId}`;
+  const tried = caughtUp.get(key) ?? { tries: 0, at: 0 };
+  if (tried.tries >= CATCH_UP_TRIES || Date.now() - tried.at < CATCH_UP_RETRY_MS) return;
+  caughtUp.set(key, { tries: tried.tries + 1, at: Date.now() });
   setEntry(modMachineStepsAtom, target, "copying");
   setEntry(modMachineFailuresAtom, target, await copyBuild(source[0], target));
   setEntry(modMachineStepsAtom, target, null);
@@ -385,7 +392,7 @@ export const modsAheadOf = (
 ) =>
   [...statuses].flatMap(([environmentId, status]) =>
     version !== null && status.ahead?.version === version
-      ? [{ environmentId, ahead: status.ahead }]
+      ? [{ environmentId, ahead: status.ahead, applied: status.build?.mods ?? [] }]
       : [],
   );
 

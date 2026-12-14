@@ -7,6 +7,7 @@ const DEV = EnvironmentId.make("environment:dev");
 const MAC = EnvironmentId.make("environment:mac");
 const NAS = EnvironmentId.make("environment:nas");
 const VPS = EnvironmentId.make("environment:vps");
+const PI = EnvironmentId.make("environment:pi");
 
 const state = vi.hoisted(() => ({
   machines: new Map<string, ModsStatusResult>(),
@@ -181,13 +182,15 @@ it("after an update, hands a machine that cannot rebuild its mods the build of o
   const { startModSync } = await import("./mods");
   const { appAtomRegistry } = await import("../rpc/atomRegistry");
   const mod = { id: "hide-issues", title: "Hide the Issues button", patchSha256: "a" };
+  // An agent repaired the mod on dev for this version, so dev's change is no longer the Mac's.
+  const repaired = { ...mod, patchSha256: "b", repairedFromSha256: "a" };
   state.machines = new Map([
-    [DEV, { ...running(true), restartPending: false, build: { ...build, mods: [mod] } }],
+    [DEV, { ...running(true), restartPending: false, build: { ...build, mods: [repaired] } }],
     [MAC, { ...running(false), paused: { mods: [mod], rebuilding: false } }],
-    // Its own mods are not the ones dev rebuilt, so dev's build would take one away.
+    // Its own edit of the mod is not the one dev repaired, so dev's build would take it away.
     [
       NAS,
-      { ...running(false), paused: { mods: [{ ...mod, patchSha256: "b" }], rebuilding: false } },
+      { ...running(false), paused: { mods: [{ ...mod, patchSha256: "c" }], rebuilding: false } },
     ],
   ]);
   const connected = {
@@ -209,6 +212,45 @@ it("after an update, hands a machine that cannot rebuild its mods the build of o
   expect(state.log.filter((entry) => entry.startsWith("copy"))).toEqual([`copy to ${MAC}`]);
   // The Mac serves this page, so the page looks for its new interface each time it asks.
   expect(state.log).toContain("reload if the interface changed");
+});
+
+it("sends a copy that failed again later, while the other machine was restarting", async () => {
+  const { modMachineFailuresAtom, startModSync } = await import("./mods");
+  const { appAtomRegistry } = await import("../rpc/atomRegistry");
+  const mod = { id: "hide-issues", title: "Hide the Issues button", patchSha256: "a" };
+  state.machines = new Map([
+    [
+      DEV,
+      {
+        ...running(true),
+        restartPending: false,
+        build: { ...build, buildId: "mod-2", mods: [mod] },
+      },
+    ],
+    [PI, { ...running(false), paused: { mods: [mod], rebuilding: false } }],
+  ]);
+  state.refuses.add(PI);
+  const connected = {
+    connection: { phase: "connected" },
+    serverConfig: { environment: { capabilities: { modBuildTransfer: true } } },
+  };
+
+  startModSync();
+  appAtomRegistry.set(
+    state.presentations!,
+    new Map([
+      [DEV, connected],
+      [PI, connected],
+    ]),
+  );
+  await vi.advanceTimersByTimeAsync(12_000);
+  expect(state.log.filter((entry) => entry.startsWith("copy"))).toEqual([]);
+  expect(appAtomRegistry.get(modMachineFailuresAtom).get(PI)).toBe("Its disk is full.");
+
+  state.refuses.delete(PI);
+  await vi.advanceTimersByTimeAsync(30_000);
+  expect(state.log.filter((entry) => entry.startsWith("copy"))).toEqual([`copy to ${PI}`]);
+  expect(appAtomRegistry.get(modMachineFailuresAtom).has(PI)).toBe(false);
 });
 
 it("asks a machine running the user's mods to build them for an update once it is offered", async () => {

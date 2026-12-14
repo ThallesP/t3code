@@ -1,18 +1,28 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts";
 import { Link } from "@tanstack/react-router";
-import { useGT } from "gt-react";
-import type { ReactNode } from "react";
+import { CheckIcon } from "lucide-react";
+import { msg, T, useGT, useMessages } from "gt-react";
 
-import type { ModsAhead } from "~/state/mods";
+import { cn } from "~/lib/utils";
 import { buildThreadRouteParams } from "../../threadRoutes";
+import { MiddleTruncate } from "../ui/middle-truncate";
 import { Spinner } from "../ui/spinner";
+import { type UpdateModsMachine, type UpdateModState, updateModRows } from "./updateMods.logic";
 
-export interface UpdateModsMachine {
-  readonly environmentId: EnvironmentId;
-  readonly label: string;
-  readonly ahead: ModsAhead;
-}
+const STATES: Record<
+  UpdateModState,
+  { readonly label: string; readonly look: "busy" | "done" | "muted" | "warning" }
+> = {
+  checking: { label: msg("Checking…"), look: "busy" },
+  fits: { label: msg("Ready"), look: "done" },
+  unfit: { label: msg("Needs a fix"), look: "warning" },
+  preparing: { label: msg("Getting ready for an agent…"), look: "busy" },
+  running: { label: msg("An agent is fixing it"), look: "busy" },
+  passed: { label: msg("Fixed, building…"), look: "busy" },
+  failed: { label: msg("Could not fix, stays off"), look: "warning" },
+  unbuilt: { label: msg("Comes back after the update"), look: "muted" },
+};
 
 /**
  * What an update does to the user's mods: each machine checks them against the new version,
@@ -27,93 +37,95 @@ export function UpdateModsSection({
   readonly onOpenThread: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
+  const rows = updateModRows(machines);
   const named = machines.length > 1;
-  const rows = machines.flatMap(({ environmentId, label, ahead }) => {
-    const on = (text: string) => (named ? `${label}: ${text}` : text);
-    if (ahead.state === "checking") {
-      return [
-        <Row key={environmentId} busy>
-          {on(gt`Checking your mods against this version…`)}
-        </Row>,
-      ];
-    }
-    return ahead.unfit.map((mod) => {
-      const title = mod.title;
-      const thread =
-        mod.repair?.threadId === undefined ? null : (
-          <Link
-            to="/$environmentId/$threadId"
-            params={buildThreadRouteParams(
-              scopeThreadRef(environmentId, ThreadId.make(mod.repair.threadId)),
-            )}
-            onClick={onOpenThread}
-            className="ms-1 whitespace-nowrap text-foreground underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current"
-          >
-            {gt`Open thread`}
-          </Link>
-        );
-      const key = `${environmentId}:${mod.id}`;
-      switch (mod.repair?.state) {
-        case undefined:
-          return (
-            <Row key={key} tone="warning">
-              {on(
-                gt`“${{ title }}” doesn't fit this version. An agent fixes it with your default model before the update.`,
-              )}
-            </Row>
-          );
-        case "preparing":
-          return (
-            <Row key={key} busy>
-              {on(gt`Getting “${{ title }}” ready for an agent…`)}
-            </Row>
-          );
-        case "running":
-          return (
-            <Row key={key} busy>
-              {on(gt`An agent is fixing “${{ title }}”.`)}
-              {thread}
-            </Row>
-          );
-        case "passed":
-          return (
-            <Row key={key} busy>
-              {on(gt`“${{ title }}” is fixed. Building it for this version…`)}
-            </Row>
-          );
-        case "failed":
-          return (
-            <Row key={key} tone="warning">
-              {on(gt`Could not fix “${{ title }}”. It stays off after the update.`)}
-              {thread}
-            </Row>
-          );
-      }
-    });
-  });
+  const needsFix = rows.some((row) => row.state === "unfit");
   if (rows.length === 0) return null;
-  return <ul className="flex flex-col gap-1.5 text-sm">{rows}</ul>;
-}
 
-function Row({
-  children,
-  busy = false,
-  tone = "muted",
-}: {
-  readonly children: ReactNode;
-  readonly busy?: boolean;
-  readonly tone?: "muted" | "warning";
-}) {
   return (
-    <li
-      className={
-        tone === "warning"
-          ? "flex items-start gap-2 text-warning"
-          : "flex items-start gap-2 text-muted-foreground"
-      }
-    >
-      {busy ? <Spinner size="sm" tone="muted" className="mt-0.75 shrink-0" /> : null}
-      <span className="min-w-0">{children}</span>
-    </li>
+    <div className="flex flex-col gap-2">
+      <div
+        role="table"
+        aria-label={gt`Your mods`}
+        className={cn(
+          "grid gap-x-4 text-sm",
+          named
+            ? "grid-cols-[minmax(6rem,1fr)_minmax(3rem,max-content)_fit-content(60%)]"
+            : "grid-cols-[minmax(6rem,1fr)_fit-content(60%)]",
+        )}
+      >
+        <div
+          role="row"
+          className="col-span-full grid grid-cols-subgrid border-b pb-1.5 text-muted-foreground text-xs"
+        >
+          <span role="columnheader">
+            <T>Mod</T>
+          </span>
+          {named ? (
+            <span role="columnheader">
+              <T>Machine</T>
+            </span>
+          ) : null}
+          <span role="columnheader">
+            <T>In this update</T>
+          </span>
+        </div>
+        {rows.map((row, index) => {
+          const { label, look } = STATES[row.state];
+          const startsMod = rows[index - 1]?.modId !== row.modId;
+          return (
+            <div
+              key={`${row.environmentId}:${row.modId}`}
+              role="row"
+              className={cn(
+                "col-span-full grid grid-cols-subgrid py-1.5",
+                startsMod && index > 0 && "border-t border-border/50",
+              )}
+            >
+              <span role="cell" className="min-w-0 wrap-anywhere">
+                <span className={startsMod ? undefined : "sr-only"}>{row.title}</span>
+              </span>
+              {named ? (
+                <span role="cell" className="max-w-32 min-w-0 text-muted-foreground">
+                  <span className="sr-only">{row.machine}</span>
+                  <MiddleTruncate value={row.machine} aria-hidden />
+                </span>
+              ) : null}
+              <span
+                role="cell"
+                className={cn(
+                  "flex flex-wrap items-center gap-x-1.5 self-start",
+                  look === "warning" ? "text-warning" : "text-muted-foreground",
+                )}
+              >
+                <span className="flex items-center gap-1.5">
+                  {look === "busy" ? <Spinner size="sm" tone="muted" className="shrink-0" /> : null}
+                  {look === "done" ? <CheckIcon className="size-3.5 shrink-0" aria-hidden /> : null}
+                  {m(label)}
+                </span>
+                {row.threadId === null ? null : (
+                  <Link
+                    to="/$environmentId/$threadId"
+                    params={buildThreadRouteParams(
+                      scopeThreadRef(row.environmentId, ThreadId.make(row.threadId)),
+                    )}
+                    onClick={onOpenThread}
+                    className="whitespace-nowrap text-foreground underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current"
+                  >
+                    {gt`Open thread`}
+                  </Link>
+                )}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {needsFix ? (
+        <p className="text-muted-foreground text-xs">
+          <T>An agent fixes the ones that need it with your default model before the update.</T>
+        </p>
+      ) : null}
+    </div>
   );
 }
