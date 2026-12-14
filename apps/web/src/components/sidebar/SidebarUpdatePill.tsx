@@ -18,6 +18,7 @@ import { ensureLocalApi } from "../../localApi";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { useEnvironments } from "../../state/environments";
 import {
+  excludedModMachinesAtom,
   modsAheadOf,
   modsAheadSettled,
   modStatusesAtom,
@@ -314,7 +315,11 @@ function SidebarUpdateControl() {
   const { environments } = useEnvironments();
   // Mods are built ahead for the version this app's own update offers.
   const modsVersion = localUpdateVersion ?? everything.version;
-  const modsAhead = modsAheadOf(useAtomValue(modStatusesAtom), modsVersion);
+  const modsAhead = modsAheadOf(
+    useAtomValue(modStatusesAtom),
+    modsVersion,
+    useAtomValue(excludedModMachinesAtom),
+  );
   const [modWait, setModWait] = useState<AbortController | null>(null);
   const runsEverything = everything.hasUpdates && !isDownloading;
   // A local update alone still confirms through the dialog when it would leave servers behind,

@@ -214,6 +214,39 @@ it("after an update, hands a machine that cannot rebuild its mods the build of o
   expect(state.log).toContain("reload if the interface changed");
 });
 
+it("hands a machine the build of the one that repaired its mods for the update", async () => {
+  const { startModSync } = await import("./mods");
+  const { appAtomRegistry } = await import("../rpc/atomRegistry");
+  const kept = { id: "wide-chat", title: "Wide chat", patchSha256: "k" };
+  const mod = { id: "hide-issues", title: "Hide the Issues button", patchSha256: "a" };
+  const repaired = { ...mod, patchSha256: "b", repairedFromSha256: "a" };
+  const settled = { ...running(true), restartPending: false };
+  state.machines = new Map([
+    [DEV, { ...settled, build: { ...build, buildId: "mod-3", mods: [kept, repaired] } }],
+    // The update left the mod off here: only dev had an agent repair it.
+    [VPS, { ...settled, build: { ...build, mods: [kept] }, needsRepair: [mod] }],
+    // Nothing dev's build would bring back, so this one keeps its own.
+    [NAS, { ...settled, build: { ...build, mods: [kept] } }],
+  ]);
+  const connected = {
+    connection: { phase: "connected" },
+    serverConfig: { environment: { capabilities: { modBuildTransfer: true } } },
+  };
+
+  startModSync();
+  appAtomRegistry.set(
+    state.presentations!,
+    new Map([
+      [DEV, connected],
+      [VPS, connected],
+      [NAS, connected],
+    ]),
+  );
+  await vi.advanceTimersByTimeAsync(1_000);
+
+  expect(state.log.filter((entry) => entry.startsWith("copy"))).toEqual([`copy to ${VPS}`]);
+});
+
 it("sends a copy that failed again later, while the other machine was restarting", async () => {
   const { modMachineFailuresAtom, startModSync } = await import("./mods");
   const { appAtomRegistry } = await import("../rpc/atomRegistry");
@@ -319,14 +352,27 @@ it("shows a change an agent made on a machine as soon as the machine sends it", 
   expect(appAtomRegistry.get(modStatusesAtom).get(VPS)?.needsRepair).toBeUndefined();
 });
 
-it("holds an update until each machine's mods are ready, starting one repair per machine", async () => {
+it("holds an update until the mods are ready, repairing each on one machine only", async () => {
   const { modStatusesAtom, readyModsForUpdate } = await import("./mods");
   const { appAtomRegistry } = await import("../rpc/atomRegistry");
   const mod = { id: "keep-thread-settled", title: "Keep thread where it is", patchSha256: "a" };
+  const holding = { ...running(true), restartPending: false, build: { ...build, mods: [mod] } };
+  // The Mac holds the same mod, so it takes dev's build after the update and repairs nothing.
+  const mac: ModsStatusResult = {
+    ...holding,
+    ahead: { version: "1.0.1", state: "ready", unfit: [mod] },
+  };
+  state.machines.set(MAC, mac);
   const report = (ahead: NonNullable<ModsStatusResult["ahead"]>) => {
-    const status = { ...running(true), restartPending: false, ahead };
+    const status = { ...holding, ahead };
     state.machines.set(DEV, status);
-    appAtomRegistry.set(modStatusesAtom, new Map([[DEV, status]]));
+    appAtomRegistry.set(
+      modStatusesAtom,
+      new Map([
+        [DEV, status],
+        [MAC, mac],
+      ]),
+    );
   };
   report({ version: "1.0.1", state: "checking", unfit: [] });
 

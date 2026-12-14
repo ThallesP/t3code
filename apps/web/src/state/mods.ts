@@ -136,6 +136,10 @@ const capabilitiesOf = (environmentId: EnvironmentId) =>
   appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)?.serverConfig
     ?.environment.capabilities;
 
+const isConnected = (environmentId: EnvironmentId) =>
+  appAtomRegistry.get(environmentPresentations.presentationsAtom).get(environmentId)?.connection
+    .phase === "connected";
+
 /** True for a machine that can take a copy of a build: connected, and new enough to. */
 function takesModBuilds(environmentId: EnvironmentId): boolean {
   return capabilitiesOf(environmentId)?.modBuildTransfer === true;
@@ -325,22 +329,31 @@ const CATCH_UP_TRIES = 5;
 const caughtUp = new Map<string, { readonly tries: number; readonly at: number }>();
 
 /**
- * After an update a machine that cannot rebuild its mods itself gets the build of a machine
- * that rebuilt them: each of its mods is in that build, or was left out of it as one that no
- * longer fits. It restarts itself into the build once nothing runs there.
+ * After an update a machine that lacks some of its mods gets the build of a machine that has
+ * them: one that cannot rebuild its mods itself, or one whose mods were repaired on the other
+ * machine. Each of its mods is in that build, or was left out of it as one that no longer fits.
+ * It restarts itself into the build once nothing runs there.
  */
-async function catchUp(target: EnvironmentId, status: ModsStatusResult): Promise<void> {
+async function catchUp(target: EnvironmentId): Promise<void> {
+  const status = appAtomRegistry.get(modStatusesAtom).get(target);
+  if (status === undefined || !isConnected(target)) return;
   const paused = status.paused;
-  if (paused === undefined || paused.rebuilding) return;
+  if (paused?.rebuilding === true) return;
   if (appAtomRegistry.get(excludedModMachinesAtom).includes(target)) return;
+  const own = status.build?.mods ?? [];
+  const lacks = paused?.mods ?? status.needsRepair ?? [];
   const source = [...appAtomRegistry.get(modStatusesAtom)].find(
     ([environmentId, other]) =>
       environmentId !== target &&
       other.serverVersion === status.serverVersion &&
       other.build !== null &&
-      paused.mods.every(
+      other.build.buildId !== status.build?.buildId &&
+      own.every((mod) => holds(other.build?.mods ?? [], mod)) &&
+      lacks.every(
         (mod) => holds(other.build?.mods ?? [], mod) || holds(other.needsRepair ?? [], mod),
-      ),
+      ) &&
+      // A machine that runs its mods takes another build only for a mod that build brings back.
+      (paused !== undefined || lacks.some((mod) => holds(other.build?.mods ?? [], mod))),
   );
   const buildId = source?.[1].build?.buildId;
   if (source === undefined || buildId === undefined) return;
@@ -351,8 +364,11 @@ async function catchUp(target: EnvironmentId, status: ModsStatusResult): Promise
   if (tried.tries >= CATCH_UP_TRIES || Date.now() - tried.at < CATCH_UP_RETRY_MS) return;
   caughtUp.set(key, { tries: tried.tries + 1, at: Date.now() });
   setEntry(modMachineStepsAtom, target, "copying");
-  setEntry(modMachineFailuresAtom, target, await copyBuild(source[0], target));
+  const failure = await copyBuild(source[0], target);
+  setEntry(modMachineFailuresAtom, target, failure);
   setEntry(modMachineStepsAtom, target, null);
+  // Nothing asks a machine that runs its mods again, so nothing else would try once more.
+  if (failure !== null) setTimeout(() => void catchUp(target), CATCH_UP_RETRY_MS);
 }
 
 // One request per machine, build and version; the machine ignores a repeat anyway.
@@ -385,24 +401,44 @@ function buildModsAheadOfUpdate(): void {
 
 export type ModsAhead = NonNullable<ModsStatusResult["ahead"]>;
 
-/** Machines that built the user's mods ahead of the update to `version`, with what they found. */
-export const modsAheadOf = (
+/**
+ * Machines that built the user's mods ahead of the update to `version`, with what they found.
+ * Mods are repaired once: `repairedOn` names the machine that holds every mod this one does,
+ * whose build this one takes after the update. Null on a machine that repairs its own.
+ */
+export function modsAheadOf(
   statuses: ReadonlyMap<EnvironmentId, ModsStatusResult>,
   version: string | null,
-) =>
-  [...statuses].flatMap(([environmentId, status]) =>
+  excluded: ReadonlyArray<string>,
+) {
+  const machines = [...statuses].flatMap(([environmentId, status]) =>
     version !== null && status.ahead?.version === version
       ? [{ environmentId, ahead: status.ahead, applied: status.build?.mods ?? [] }]
       : [],
   );
+  // The machine with the most mods repairs them, the first of those that hold the same.
+  const repairers = machines
+    .filter(({ ahead }) => ahead.state !== "failed")
+    .toSorted((left, right) => right.applied.length - left.applied.length);
+  return machines.map((machine) => {
+    const repairer = repairers.find((other) =>
+      machine.applied.every((mod) => holds(other.applied, mod)),
+    );
+    const takesItsBuild =
+      repairer !== undefined &&
+      repairer.environmentId !== machine.environmentId &&
+      !excluded.includes(machine.environmentId);
+    return { ...machine, repairedOn: takesItsBuild ? repairer.environmentId : null };
+  });
+}
 
 const repairing = (mod: ModsAhead["unfit"][number]) =>
   mod.repair !== undefined && mod.repair.state !== "failed";
 
 /** Mods an agent still has to be started on before the update. */
 export const unrepairedMods = (machines: ReturnType<typeof modsAheadOf>) =>
-  machines.flatMap(({ environmentId, ahead }) =>
-    ahead.state === "ready"
+  machines.flatMap(({ environmentId, ahead, repairedOn }) =>
+    ahead.state === "ready" && repairedOn === null
       ? ahead.unfit.filter((mod) => mod.repair === undefined).map((mod) => ({ environmentId, mod }))
       : [],
   );
@@ -412,8 +448,8 @@ export const modsAheadSettled = (machines: ReturnType<typeof modsAheadOf>) =>
   machines.every(({ ahead }) => ahead.state !== "checking" && !ahead.unfit.some(repairing));
 
 /**
- * Starts an agent on each mod that does not fit `version`, then resolves once every machine is
- * done: its mods built for that version, repaired or left out. Resolves early when `signal`
+ * Starts an agent on each mod that does not fit `version`, on the one machine that repairs it,
+ * then resolves once every machine is done: its mods built for that version, repaired or left out. Resolves early when `signal`
  * aborts. Returns why a machine could not start its repairs.
  */
 export function readyModsForUpdate(
@@ -433,7 +469,11 @@ export function readyModsForUpdate(
     };
     const check = () => {
       if (done) return;
-      const machines = modsAheadOf(appAtomRegistry.get(modStatusesAtom), version);
+      const machines = modsAheadOf(
+        appAtomRegistry.get(modStatusesAtom),
+        version,
+        appAtomRegistry.get(excludedModMachinesAtom),
+      );
       for (const environmentId of new Set(
         unrepairedMods(machines).map((entry) => entry.environmentId),
       )) {
@@ -483,9 +523,10 @@ export function startModSync(): void {
     if (environmentId === appAtomRegistry.get(localEnvironmentIdAtom)) {
       void reloadWhenInterfaceChanges(0);
     }
+    // This answer may show the build another machine waits for, as well as what this one lacks.
+    for (const target of appAtomRegistry.get(modStatusesAtom).keys()) void catchUp(target);
     // A check already scheduled asks again by itself.
     if (!unsettled(status) || asked.get(environmentId)) return;
-    void catchUp(environmentId, status);
     asked.set(
       environmentId,
       setTimeout(() => ask(environmentId), SETTLE_POLL_MS),

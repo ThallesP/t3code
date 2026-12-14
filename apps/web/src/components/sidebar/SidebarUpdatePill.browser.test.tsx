@@ -140,6 +140,7 @@ describe("SidebarUpdatePill update everything", () => {
       {
         environmentId: "environment:dev",
         applied: [mod],
+        repairedOn: null,
         ahead: { version: "0.0.50-nightly.2", state: "ready", unfit: [mod] },
       },
     ];

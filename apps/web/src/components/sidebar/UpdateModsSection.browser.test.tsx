@@ -39,6 +39,7 @@ function show(
             ...machine,
             label: machine.environmentId === DEV ? "dev" : "Mac",
             applied: [mod, other],
+            repairedOn: null,
           }))}
           onOpenThread={() => {}}
         />

@@ -37,7 +37,8 @@ export interface ModRepairState {
 /**
  * Repairs the applied mods that do not fit the version an update is about to install: an agent
  * reworks each in a checkout of that version, in a thread the user can follow, and the mod's
- * pinned check decides whether its change is taken. A taken change needs no approval.
+ * pinned check decides whether its change is taken. A taken change needs no approval. One mod
+ * at a time, in the order they stack, so each repair is written on the ones before it.
  */
 export class ModRepair extends Context.Service<
   ModRepair,
@@ -181,29 +182,26 @@ const make = Effect.gen(function* () {
       (mod) => setRepair(mod.metadata.id, { version: input.version, state: "preparing" }),
       { discard: true },
     );
-    yield* Effect.forEach(
-      todo,
-      (mod) =>
-        repairOne({ mod, version: input.version, projectId, modelSelection }).pipe(
-          Effect.catchCause((cause) =>
-            Effect.logWarning("mod repair failed", { id: mod.metadata.id, cause }).pipe(
-              Effect.andThen(
-                Ref.get(repairs).pipe(
-                  Effect.flatMap((now) =>
-                    setRepair(mod.metadata.id, {
-                      ...now.get(mod.metadata.id),
-                      version: input.version,
-                      state: "failed",
-                      detail: "The repair stopped before its check could run.",
-                    }),
-                  ),
+    yield* Effect.forEach(todo, (mod) =>
+      repairOne({ mod, version: input.version, projectId, modelSelection }).pipe(
+        Effect.catchCause((cause) =>
+          Effect.logWarning("mod repair failed", { id: mod.metadata.id, cause }).pipe(
+            Effect.andThen(
+              Ref.get(repairs).pipe(
+                Effect.flatMap((now) =>
+                  setRepair(mod.metadata.id, {
+                    ...now.get(mod.metadata.id),
+                    version: input.version,
+                    state: "failed",
+                    detail: "The repair stopped before its check could run.",
+                  }),
                 ),
               ),
-              Effect.as(false),
             ),
+            Effect.as(false),
           ),
         ),
-      { concurrency: "unbounded" },
+      ),
     ).pipe(
       Effect.flatMap((passed) =>
         passed.some(Boolean)
