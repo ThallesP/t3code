@@ -9,9 +9,8 @@ import {
 import { AsyncResult, Atom } from "effect/reactivity";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
+import { type M, getMessages, msg } from "gt-react";
 
-import { m } from "../i18n/messages";
 import { reloadAfterRestart, reloadWhenInterfaceChanges } from "../lib/interfaceReload";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { desktopUpdateStateAtom } from "./desktopUpdate";
@@ -104,7 +103,7 @@ const setEntry = <A>(
   appAtomRegistry.set(atom, next);
 };
 
-const failureText = (failure: unknown) =>
+const failureText = (failure: unknown, m: M) =>
   typeof failure === "object" &&
   failure !== null &&
   "message" in failure &&
@@ -122,7 +121,10 @@ async function run<W, A, E>(
   const result = await runAtomCommand(appAtomRegistry, command, value, { reportFailure: false });
   return result._tag === "Success"
     ? { ok: true, value: result.value }
-    : { ok: false, message: failureText(squashAtomCommandFailure(result)) };
+    : {
+        ok: false,
+        message: failureText(squashAtomCommandFailure(result), await getMessages()),
+      };
 }
 
 async function refreshModStatus(environmentId: EnvironmentId): Promise<ModsStatusResult | null> {
@@ -188,6 +190,7 @@ export async function deleteMods(
  * could not, and with `null` once that machine has the build.
  */
 async function copyBuild(source: EnvironmentId, target: EnvironmentId): Promise<string | null> {
+  const m = await getMessages();
   try {
     const [from, to] = await Promise.all([refreshModStatus(source), refreshModStatus(target)]);
     const sourceUrl = readPreparedConnection(source)?.httpBaseUrl;
@@ -252,7 +255,9 @@ async function restartServer(environmentId: EnvironmentId): Promise<string | nul
     // No answer while it is down, and the old answer until the connection is new.
     if ((await refreshModStatus(environmentId))?.restartPending === false) return null;
   }
-  return restarted.ok ? m(msg("It did not come back yet. Check that machine.")) : restarted.message;
+  return restarted.ok
+    ? (await getMessages())(msg("It did not come back yet. Check that machine."))
+    : restarted.message;
 }
 
 /**

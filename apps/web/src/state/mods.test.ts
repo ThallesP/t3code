@@ -21,8 +21,10 @@ const state = vi.hoisted(() => ({
   pushes: new Map<string, Atom.Writable<unknown>>(),
 }));
 
-vi.mock("../i18n/messages", () => ({ m: (message: string) => message }));
-vi.mock("gt-react", () => ({ msg: (message: string) => message }));
+vi.mock("gt-react", () => ({
+  msg: (message: string) => message,
+  getMessages: async () => (message: string) => message,
+}));
 vi.mock("../lib/interfaceReload", () => ({
   reloadAfterRestart: async () => {
     state.log.push("reload after the restart");
