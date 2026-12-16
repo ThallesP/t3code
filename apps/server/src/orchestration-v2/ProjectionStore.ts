@@ -237,6 +237,7 @@ export type ProjectionRecoveryKind =
 export type ProjectionLimitRecoveryCandidate = Pick<
   OrchestrationV2ThreadShell,
   | "id"
+  | "providerInstanceId"
   | "status"
   | "lastErrorClass"
   | "latestRunId"
@@ -249,6 +250,8 @@ export type ProjectionLimitRecoveryCandidate = Pick<
   | "limitRecovery"
   | "snoozedUntil"
 >;
+
+type LimitRecoveryRow = ProjectionLimitRecoveryCandidate & { readonly latestRunModel: string };
 
 export type ProjectionThreadPullRequests = Pick<
   OrchestrationV2AppThread,
@@ -881,10 +884,11 @@ export interface ProjectionStoreV2Shape {
   readonly getLimitRecoveryCandidates: (options: {
     readonly threadId?: ThreadId;
     readonly includePendingResumes?: boolean;
+    readonly activeLimitsOnly?: boolean;
     readonly now: DateTime.Utc;
     readonly autoResume: boolean;
     readonly snooze: boolean;
-  }) => Effect.Effect<ReadonlyArray<ProjectionLimitRecoveryCandidate>, ProjectionStoreV2Error>;
+  }) => Effect.Effect<ReadonlyArray<LimitRecoveryRow>, ProjectionStoreV2Error>;
   /** Epoch ms of the next armed reset or snooze end after `now`, when a waiting thread becomes a candidate. */
   readonly getLimitRecoveryWakeAt: (
     now: DateTime.Utc,
@@ -4537,8 +4541,10 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   CASE WHEN item.type = 'assistant_message' THEN json_extract(item.payload_json, '$.streaming') END AS assistant_streaming,
                   ${assistantHasAttachmentsSql(sql`item`)} AS assistant_has_attachments,
                   ${isWorkflowSubagentSql(sql`item`)} AS is_workflow_subagent,
-                  -- Migration 139's fold index holds these two expressions as spelled here. Work
-                  -- rows are then read from the index alone, and their tool output stays on disk.
+                  -- Only databases that ran the first version of migration 139 hold these two
+                  -- expressions in the fold index, as spelled here. There, work rows are read from
+                  -- the index alone. Elsewhere each dynamic_tool and command_execution row reads
+                  -- its payload.
                   CASE WHEN item.type = 'dynamic_tool' AND json_valid(item.payload_json) THEN json_extract(item.payload_json, '$.toolName') END AS tool_name,
                   CASE WHEN item.type = 'user_input_request' AND json_type(item.payload_json, '$.questionAnswer') IS NOT NULL THEN 1 ELSE 0 END AS has_question_answer,
                   CASE WHEN item.type = 'command_execution' AND json_valid(item.payload_json) THEN json_extract(item.payload_json, '$.input') = 'Preparing workspace' END AS is_workspace_preparation
@@ -6541,9 +6547,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           readonly run_id: string;
           readonly completed_at: string | null;
           readonly failure_payload_json: string;
+          readonly run_model: string;
           readonly last_error: string | null;
         }>`
           SELECT t.payload_json, r.run_id, r.completed_at,
+            json_extract(r.payload_json, '$.modelSelection.model') AS run_model,
             item.payload_json AS failure_payload_json,
             (
               SELECT json_extract(session.payload_json, '$.lastError')
@@ -6593,12 +6601,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   json_extract(failure.payload_json, '$.failure.class') = 'usage_limit'
                   ELSE 0 END
             )
-            AND t.archived_at IS NULL
-            AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled'
             AND json_valid(item.payload_json)
             AND json_extract(item.payload_json, '$.failure.class') = 'usage_limit'
-            AND json_extract(item.payload_json, '$.failure.resetAt') IS NOT NULL
-            AND julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt')))
+            AND ${
+              options.activeLimitsOnly
+                ? sql`(julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(${DateTime.formatIso(options.now)})
+                  OR (json_extract(item.payload_json, '$.failure.resetAt') IS NULL
+                      AND julianday(r.completed_at) > julianday(${DateTime.formatIso(options.now)}, '-7 days')))`
+                : sql`julianday(json_extract(item.payload_json, '$.failure.resetAt')) > julianday(COALESCE(r.completed_at, json_extract(t.payload_json, '$.updatedAt')))
+            AND t.archived_at IS NULL
+            AND json_extract(t.payload_json, '$.settledOverride') IS NOT 'settled'
             AND (
               (
                 json_extract(t.payload_json, '$.limitRecovery.runId') IS r.run_id
@@ -6640,10 +6652,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             AND NOT EXISTS (
               SELECT 1 FROM orchestration_v2_projection_runtime_requests request
               WHERE request.thread_id = t.thread_id AND request.status = 'pending'
-            )
+            )`
+            }
           ORDER BY t.thread_id
         `;
-        const candidates: Array<ProjectionLimitRecoveryCandidate> = [];
+        const candidates: Array<LimitRecoveryRow> = [];
         for (const row of rows) {
           const thread = yield* decodeThreadPayload(row.payload_json);
           const item = yield* decodeTurnItemPayload(row.failure_payload_json);
@@ -6654,10 +6667,12 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           if (summary.lastErrorClass !== "usage_limit") continue;
           candidates.push({
             id: thread.id,
+            providerInstanceId: thread.providerInstanceId,
             status: "failed",
             lastErrorClass: summary.lastErrorClass,
             usageLimitResetAt: summary.usageLimitResetAt,
             latestRunId: RunId.make(row.run_id),
+            latestRunModel: row.run_model,
             latestRunCompletedAt:
               row.completed_at === null ? null : DateTime.makeUnsafe(row.completed_at),
             updatedAt: thread.updatedAt,

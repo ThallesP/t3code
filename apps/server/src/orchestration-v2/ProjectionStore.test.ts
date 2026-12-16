@@ -6600,7 +6600,9 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
               scans.join("\n"),
             );
           }
-          // The fold plan reads work rows from its index: no item or node row, and no payload.
+          // The fold plan finds work rows through its index and reads no node row. The index
+          // from the cheaper migration 139 lacks the tool name and workspace preparation
+          // expressions, so those two still read the payload until a follow-up restores them.
           const foldPlanQuery = turnFoldStatements.find(([text]) =>
             text.includes("FROM json_each(?) AS wanted"),
           );
@@ -6614,14 +6616,6 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           assert.include(
             foldPlan,
             "USING COVERING INDEX orchestration_v2_projection_nodes_root_idx",
-          );
-          const foldBytecode = copy
-            .prepare(`EXPLAIN ${foldPlanQuery![0]}`)
-            .all(...(foldPlanQuery![1] as ReadonlyArray<NodeSqlite.SQLInputValue>));
-          assert.isFalse(
-            foldBytecode.some(
-              (op) => typeof op.p4 === "string" && (op.p4 === "$.toolName" || op.p4 === "$.input"),
-            ),
           );
           const boundedRunsQuery = turnFoldStatements.find(([text]) =>
             text.includes("SELECT payload_json FROM orchestration_v2_projection_runs"),
@@ -9954,10 +9948,12 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         if (lastErrorClass === "usage_limit") {
           assert.deepEqual(candidate, {
             id: sqlShell.id,
+            providerInstanceId: sqlShell.providerInstanceId,
             status: sqlShell.status,
             lastErrorClass: sqlShell.lastErrorClass,
             usageLimitResetAt: sqlShell.usageLimitResetAt,
             latestRunId: sqlShell.latestRunId,
+            latestRunModel: original.modelSelection.model,
             latestRunCompletedAt: sqlShell.latestRunCompletedAt,
             updatedAt: sqlShell.updatedAt,
             archivedAt: sqlShell.archivedAt,
@@ -10095,6 +10091,21 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         payload_json: string;
       }>`SELECT payload_json FROM orchestration_v2_projection_threads WHERE thread_id = ${threadId}`;
       const limitThread = (yield* store.getThreadProjection(threadId)).thread;
+      const activeLimits = { now, autoResume: false, snooze: false, activeLimitsOnly: true };
+      yield* sql`UPDATE orchestration_v2_projection_turn_items
+        SET payload_json = json_set(payload_json, '$.failure.resetAt', NULL)
+        WHERE turn_item_id = ${limitItem.id}`;
+      assert.isTrue(
+        (yield* store.getLimitRecoveryCandidates(activeLimits)).some((row) => row.id === threadId),
+      );
+      assert.isFalse(
+        (yield* store.getLimitRecoveryCandidates({ now, autoResume: true, snooze: false })).some(
+          (row) => row.id === threadId,
+        ),
+      );
+      yield* sql`UPDATE orchestration_v2_projection_turn_items
+        SET payload_json = json_set(payload_json, '$.failure.resetAt', ${limitItem.failure.resetAt})
+        WHERE turn_item_id = ${limitItem.id}`;
       for (const archivedAt of [now, null]) {
         yield* store.apply({
           id: EventId.make(`event:limit-shell:archived:${archivedAt !== null}`),
@@ -10109,6 +10120,11 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
           ),
           archivedAt === null,
         );
+        assert.isTrue(
+          (yield* store.getLimitRecoveryCandidates(activeLimits)).some(
+            (row) => row.id === threadId,
+          ),
+        );
       }
       yield* sql`UPDATE orchestration_v2_projection_threads
         SET payload_json = json_set(payload_json, '$.settledOverride', 'settled')
@@ -10117,6 +10133,11 @@ it.layer(layerTest)("ProjectionStoreV2", (it) => {
         (yield* store.getLimitRecoveryCandidates({ now, autoResume: true, snooze: false })).find(
           (row) => row.id === threadId,
         ),
+      );
+      assert.equal(
+        (yield* store.getLimitRecoveryCandidates(activeLimits)).find((row) => row.id === threadId)
+          ?.usageLimitResetAt,
+        limitItem.failure.resetAt,
       );
       yield* sql`UPDATE orchestration_v2_projection_threads
         SET payload_json = ${originalRow!.payload_json} WHERE thread_id = ${threadId}`;
