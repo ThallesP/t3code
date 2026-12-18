@@ -296,6 +296,26 @@ describe("extractTerminalLinks", () => {
     ]);
   });
 
+  it.each([
+    ["==12==    at 0x4018D5: g (w.c:2)", "w.c:2", 26],
+    ["==12==    by 0x4018FA: main (w.c:3)", "w.c:3", 29],
+    ["==12==    at 0x401136: Shape::area() const (shape.cpp:14)", "shape.cpp:14", 44],
+  ])("opens the source of a valgrind frame in %j at its line", (line, text, start) => {
+    expect(extractTerminalLinks(line)).toEqual([
+      { kind: "path", text, start, end: start + text.length },
+    ]);
+  });
+
+  it("leaves a bare name in brackets that is not a valgrind frame unlinked", () => {
+    expect(extractTerminalLinks("see the notes (notes.md:3)")).toEqual([]);
+  });
+
+  it("keeps the single path link of a valgrind frame", () => {
+    expect(extractTerminalLinks("==12==    at 0x401136: f (src/w.c:3)")).toEqual([
+      { kind: "path", text: "src/w.c:3", start: 26, end: 35 },
+    ]);
+  });
+
   it("leaves a bare name after an at that is not a gdb frame unlinked", () => {
     expect(extractTerminalLinks("failed at notes.md:3")).toEqual([]);
   });
@@ -518,6 +538,26 @@ describe("extractTerminalLinks", () => {
 
   it("leaves a gettext catalog name without a line message unlinked", () => {
     expect(extractTerminalLinks("see fr.po:8 for details")).toEqual([]);
+  });
+
+  it.each([
+    ["a.texi:6: unknown command `foo'", "a.texi:6"],
+    ["manual.texinfo:3: @xref reference to nonexistent node `Nowhere'", "manual.texinfo:3"],
+    ["a.txi:4: unmatched `@end itemize'", "a.txi:4"],
+  ])("opens the Texinfo manual in %j at its line", (line, text) => {
+    expect(extractTerminalLinks(line)).toEqual([
+      { kind: "path", text, start: 0, end: text.length },
+    ]);
+  });
+
+  it("leaves a Texinfo manual name without a line message unlinked", () => {
+    expect(extractTerminalLinks("see a.texi:6 for details")).toEqual([]);
+  });
+
+  it("opens the ninja build file at its line", () => {
+    expect(
+      extractTerminalLinks("ninja: error: build.ninja:4: expected '=', got identifier"),
+    ).toEqual([{ kind: "path", text: "build.ninja:4", start: 14, end: 27 }]);
   });
 
   it.each([
@@ -1191,6 +1231,21 @@ describe("extractTerminalLinks", () => {
     const start = line.indexOf(path);
     expect(extractTerminalLinks(line)).toEqual([
       { kind: "path", text, start, end: start + path.length },
+    ]);
+  });
+
+  it.each([
+    ["./deploy.ksh[4]: f: line 2: foo: not found", "./deploy.ksh[4]", "./deploy.ksh:4"],
+    ["/opt/app/run.ksh[12]: foo: not found", "/opt/app/run.ksh[12]", "/opt/app/run.ksh:12"],
+  ])("offers the line in ksh's bracketed location %j as the fallback", (line, text, fallback) => {
+    expect(extractTerminalLinks(line)).toEqual([
+      {
+        kind: "path",
+        text,
+        start: 0,
+        end: text.length,
+        fallback: { text: fallback, end: text.length },
+      },
     ]);
   });
 
