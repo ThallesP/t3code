@@ -1839,6 +1839,7 @@ export class Launcher {
       protocol: SERVICE_LAUNCHER_PROTOCOL,
       childVersion: version,
       ...(update === undefined ? {} : { update }),
+      waitsForMigrations: true,
     };
     const overrideResolution =
       role === "active"
