@@ -55,6 +55,7 @@ interface UpdateEverythingDialogProps {
   readonly title?: string;
   readonly confirmLabel?: string;
   readonly notes?: ReadonlyArray<string>;
+  readonly releaseNotes?: ReactNode;
   /** Shown in place of running-thread counts; disables the confirm button. */
   readonly disabledReason?: string | null;
   /** The confirmed work is starting; it cannot be cancelled from here. */
@@ -113,6 +114,7 @@ function UpdateEverythingDialogContent({
   title,
   confirmLabel,
   notes = [],
+  releaseNotes = null,
   disabledReason = null,
   busy = false,
   checking = false,
@@ -126,7 +128,12 @@ function UpdateEverythingDialogContent({
   const updating = rows.filter((row) => row.app !== null || row.providers.length > 0);
   const skipped = rows.filter((row) => row.skipped !== null);
   const hasNothingToUpdate = title === undefined && updating.length === 0;
-  const hasBody = notes.length > 0 || updating.length > 0 || skipped.length > 0 || mods !== null;
+  const hasBody =
+    notes.length > 0 ||
+    updating.length > 0 ||
+    skipped.length > 0 ||
+    mods !== null ||
+    releaseNotes !== null;
 
   return (
     <>
@@ -271,6 +278,11 @@ function UpdateEverythingDialogContent({
                   </div>
                 </CollapsiblePanel>
               </Collapsible>
+            ) : null}
+            {releaseNotes !== null ? (
+              <section aria-label={gt`Update release notes`} className="border-t pt-3">
+                {releaseNotes}
+              </section>
             ) : null}
           </div>
         </ScrollArea>
