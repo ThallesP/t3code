@@ -62,7 +62,7 @@ function makeTestLayers(baseDir: string, appVersion: string) {
     NodeCrypto.layer,
     envLayer,
     DesktopState.layer,
-    DesktopManagedPolicy.layer.pipe(Layer.provide(Layer.merge(envLayer, NodeServices.layer))),
+    DesktopManagedPolicy.layerTest(),
     Layer.succeed(DesktopShellEnvironment.DesktopShellEnvironment, {
       installIntoProcess: Effect.succeed(true),
       awaitDiscovery: Effect.succeed(true),
