@@ -1,10 +1,5 @@
-import {
-  CommandId,
-  MessageId,
-  type ModsRepairForUpdateInput,
-  ModsRequestError,
-  ThreadId,
-} from "@t3tools/contracts";
+import { CommandId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { type ModsRepairForUpdateInput, ModsRequestError } from "@t3tools/contracts/mods";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import * as Context from "effect/Context";

@@ -1,6 +1,6 @@
 import * as NodeSea from "node:sea";
 
-import { type ModApprovalPreview } from "@t3tools/contracts";
+import type { ModApprovalPreview } from "@t3tools/contracts/modApproval";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as NetService from "@t3tools/shared/Net";
 import { waitForHttpReady } from "@t3tools/shared/httpReadiness";

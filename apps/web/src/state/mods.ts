@@ -1,12 +1,14 @@
-import type { ModsStatusResult } from "@t3tools/contracts";
-import { EnvironmentId, ModBuildInstallResult } from "@t3tools/contracts";
+import type { ModsStatusResult } from "@t3tools/contracts/mods";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ModBuildInstallResult } from "@t3tools/contracts/mods";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import {
   type AtomCommand,
   runAtomCommand,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { type M, getMessages, msg } from "gt-react";

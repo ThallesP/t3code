@@ -142,6 +142,7 @@ export default mergeConfig(
         },
       ],
       // SEA embeds one entry; expose the workers as hidden subcommands.
+      // Desktop precompiles server.mjs. Shared chunks can also be named server-<hash>.mjs.
       entry: packBootstrap
         ? ["src/bin.ts"]
         : packExecutable
@@ -151,6 +152,7 @@ export default mergeConfig(
               // Its own file, so an installed T3 Code can load a custom build's CLI by path.
               "src/binMain.ts",
               "src/claude-history-worker.ts",
+              "src/server.ts",
             ],
       outDir: packBootstrap ? "dist-exe" : packExecutable ? cliAssetDir : "dist",
       sourcemap: !packExecutable,

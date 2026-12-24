@@ -1,4 +1,4 @@
-import type { ModsStatusResult } from "@t3tools/contracts";
+import type { ModsStatusResult } from "@t3tools/contracts/mods";
 import { describe, expect, it } from "vite-plus/test";
 
 import { modRowState } from "./ModsSettings.logic";

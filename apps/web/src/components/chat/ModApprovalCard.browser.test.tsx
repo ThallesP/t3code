@@ -1,14 +1,8 @@
 // oxlint-disable t3code/no-mock-soup-in-tests -- Written before the rule, like the tests in legacy-mock-soup-allowlist.json; that list is not edited so it merges cleanly.
-import {
-  EnvironmentId,
-  NodeId,
-  RunId,
-  ThreadId,
-  TurnItemId,
-  type ModApprovalPreview,
-} from "@t3tools/contracts";
+import { EnvironmentId, NodeId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { ModApprovalPreview } from "@t3tools/contracts/modApproval";
 import * as DateTime from "effect/DateTime";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 

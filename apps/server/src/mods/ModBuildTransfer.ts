@@ -9,7 +9,7 @@ import {
   type ModsRepairForUpdateInput,
   ModsRequestError,
   type ModsStatusResult,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/mods";
 import {
   claimedRuntimeOverride,
   computeTextSha256,
@@ -33,7 +33,9 @@ import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as SqlClient from "effect/sql/SqlClient";
-import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as AssetSigner from "../assets/AssetSigner.ts";

@@ -1,5 +1,5 @@
 import { T, useGT, useMessages, plural, part } from "gt-react";
-import { pipe } from "effect/Function";
+import * as Function from "effect/Function";
 import {
   modApprovalDisplay,
   modApprovalFailureMessage,
@@ -9,12 +9,10 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  EnvironmentId,
-  ModApprovalPreview,
-  OrchestrationV2ProjectedTurnItem,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ModApprovalPreview } from "@t3tools/contracts/modApproval";
+import type { OrchestrationV2ProjectedTurnItem } from "@t3tools/contracts/orchestrationV2";
 import { useAtomValue } from "@effect/atom-react";
 import { CheckIcon, ChevronDownIcon, LockIcon, MinusIcon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -289,7 +287,7 @@ function PendingModApprovalCard(props: {
     setSubmitting(null);
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
-        pipe(
+        Function.pipe(
           squashAtomCommandFailure(result),
           (failure) => modApprovalFailureMessage(failure, m),
           setError,

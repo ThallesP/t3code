@@ -1,4 +1,4 @@
-import type { ModsStatusResult } from "@t3tools/contracts";
+import type { ModsStatusResult } from "@t3tools/contracts/mods";
 
 export type SavedMod = NonNullable<ModsStatusResult["saved"]>[number];
 export type ModState = "on" | "restart" | "paused" | "repair" | "off";

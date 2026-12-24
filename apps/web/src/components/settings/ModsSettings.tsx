@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ModsStatusResult } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ModsStatusResult } from "@t3tools/contracts/mods";
 import { useGT } from "gt-react";
 import { PuzzleIcon, Trash2Icon } from "lucide-react";
 

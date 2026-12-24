@@ -1,15 +1,17 @@
 import {
   CommandId,
+  type NodeId,
+  type RunId,
+  type ThreadId,
+  TurnItemId,
+} from "@t3tools/contracts/baseSchemas";
+import {
   type ModApprovalAnswerInput,
   type ModApprovalAnswerResult,
   type ModApprovalPreview,
   ModApprovalRequestError,
   type ModApprovalRequestStatus,
-  type NodeId,
-  type RunId,
-  type ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/modApproval";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
