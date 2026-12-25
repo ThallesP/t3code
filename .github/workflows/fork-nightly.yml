@@ -43,21 +43,22 @@ jobs:
             !/.repos/
           sparse-checkout-cone-mode: false
 
-      - name: Setup dependencies
-        uses: ./.github/actions/setup-ci-deps
-        with:
-          install-args: --filter=@t3tools/scripts...
-
       # Upstream numbers its nightlies with its own run number, a few thousand so far. The offset
       # keeps a fork version from ever naming an upstream build of the same day.
       - id: release_meta
         name: Resolve release version
         run: |
-          node scripts/resolve-nightly-release.ts \
-            --date "$(date -u +%Y%m%d)" \
-            --run-number "$((900000 + GITHUB_RUN_NUMBER))" \
-            --sha "$GITHUB_SHA" \
-            --github-output
+          node >> "$GITHUB_OUTPUT" <<'EOF'
+          const { prereleaseVersion } = require("./.github/scripts/release-version.cjs");
+          const release = prereleaseVersion({
+            channel: "nightly",
+            desktopVersion: require("./apps/desktop/package.json").version,
+            date: new Date(),
+            runNumber: 900000 + Number(process.env.GITHUB_RUN_NUMBER),
+            sha: process.env.GITHUB_SHA,
+          });
+          for (const key of ["version", "tag", "name"]) console.log(`${key}=${release[key]}`);
+          EOF
 
       # The public identifiers of upstream's production relay and sign-in, which .env.example tracks.
       - id: public_config
