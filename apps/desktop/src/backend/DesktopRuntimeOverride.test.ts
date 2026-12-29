@@ -82,6 +82,7 @@ function makeTestLayers(baseDir: string, appVersion: string) {
       configureFromSettings: () => Effect.die("unexpected"),
       setMode: () => Effect.die("unexpected"),
       setTailscaleServeEnabled: () => Effect.die("unexpected"),
+      disableRetiredTailscaleServe: Effect.die("unexpected"),
       getAdvertisedEndpoints: Effect.succeed([]),
     }),
     Layer.succeed(DesktopWslEnvironment.DesktopWslEnvironment, {

@@ -19,7 +19,6 @@ import {
 } from "@t3tools/shared/runtimeOverride";
 
 import packageJson from "../package.json" with { type: "json" };
-import { isEntrypoint } from "./entrypoint.ts";
 
 function resolveForegroundStateDir(argv: ReadonlyArray<string>, env: NodeJS.ProcessEnv): string {
   for (let i = 0; i < argv.length; i += 1) {
@@ -127,13 +126,7 @@ async function loadCliMain(): Promise<typeof import("./binMain.ts")> {
 
 function ignoreOutputError(): void {}
 
-if (
-  isEntrypoint({
-    moduleUrl: import.meta.url,
-    entryPath: process.argv[1],
-    runtimeMain: import.meta.main,
-  })
-) {
+if (import.meta.main) {
   // oxlint-disable-next-line t3code/no-global-process-runtime -- The bootstrap runs before the CLI runtime.
   if (process.platform === "linux") {
     // Write /proc/self/comm instead of setting process.title so /proc/self/cmdline and
