@@ -8532,8 +8532,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         };
         const awaitingReceipt =
           messageInput.providerTurnId !== null &&
-          session.reportsSteerAcceptance &&
-          (message.notification === undefined || isLaunchCompletion(message));
+          (isLaunchCompletion(message)
+            ? session.reportsSteerAcceptance || session.reportsLaunchNoticeReads
+            : session.reportsSteerAcceptance && message.notification === undefined);
         const turnItem: OrchestrationV2TurnItem = {
           createdBy: input.createdBy,
           creationSource: input.creationSource,
@@ -10115,7 +10116,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           session.value.providerSession.capabilities.turns.supportsActiveSteering &&
           session.value.providerSession.capabilities.turns.activeSteeringInterruptsTools !== true &&
           // Only a steer receipt proves the model read a launch notice; elsewhere it queues.
-          (!launchNotice || session.value.reportsSteerAcceptance) &&
+          (!launchNotice ||
+            session.value.reportsSteerAcceptance ||
+            session.value.reportsLaunchNoticeReads) &&
           !(yield* stopReachedRun(command, command.threadId, active.id))
         ) {
           dispatchMode = { type: "steer_active", targetRunId: active.id };
