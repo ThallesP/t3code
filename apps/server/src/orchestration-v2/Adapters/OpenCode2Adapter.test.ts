@@ -1845,13 +1845,23 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
           nativeThreadId: CHILD,
           providerInstanceId: instanceId,
         });
-        const { harness, thread, session } = yield* openResumed([
-          ...launchedAndRunning,
-          execOk(),
-          execFail({ type: "provider.quota", message: "Rate limit." }, CHILD),
-        ]);
+        const gate = makeProviderReplayGate(["settled"]);
+        const offer =
+          yield* Deferred.make<ProviderContinuationRequests.ProviderContinuationRequest>();
+        const { harness, thread, session } = yield* openResumed(
+          [
+            ...launchedAndRunning,
+            execOk(),
+            execFail({ type: "provider.quota", message: "Rate limit." }, CHILD),
+            ev("session.usage.updated", { sessionID: SESSION }, "settled"),
+            subagentReport("msg_report", "Rate limit.", { state: "error" }),
+            execStart(),
+            delivered("msg_report"),
+          ],
+          { replayGate: gate },
+        ).pipe(offerLayer((request) => Deferred.succeed(offer, request).pipe(Effect.asVoid)));
         yield* thread.startTurn("hi");
-        yield* harness.awaitEventOf(
+        const failed = yield* harness.awaitEventOf(
           "subagent.updated",
           (e) => e.subagent.title === "Sleep" && e.subagent.status === "failed",
         );
@@ -1874,7 +1884,111 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
         assert.isFalse(
           yield* session.hasPendingBackgroundWorkForThread!(thread.currentProviderThread()),
         );
+        assert.isNotNull(failed.subagent.childThreadId);
+        gate.release("settled");
+        assert.deepInclude((yield* Deferred.await(offer)).notification, {
+          summary: 'Subagent "Sleep" failed',
+          source: { kind: "subagent", childThreadId: failed.subagent.childThreadId },
+        });
       }),
+  );
+
+  it.effect("keeps an idle subagent pending from its shell's exit until the shell's report", () =>
+    Effect.gen(function* () {
+      const ids = yield* IdAllocator.IdAllocatorV2;
+      const childPtId = ids.derive.providerThread({
+        driver: OPENCODE_PROVIDER,
+        nativeThreadId: CHILD,
+        providerInstanceId: instanceId,
+      });
+      const { harness, thread } = yield* openResumed([
+        ...launchedAndRunning,
+        execOk(),
+        ...toolOk(
+          "call-shell",
+          "shell",
+          { command: "sleep 90", background: true },
+          [{ type: "text", text: "Launched" }],
+          { shellID: "sh_child" },
+          false,
+          CHILD,
+        ),
+        ...shellOut("", 0),
+        execOk(CHILD),
+        ev("shell.exited", { id: "sh_child", exit: 0, status: "exited" }),
+        ...shellOut("", 0),
+        ev("session.inbox.enqueued", {
+          inboxID: "msg_shell_report",
+          sessionID: CHILD,
+          item: {
+            type: "synthetic",
+            payload: {
+              text: '<shell id="sh_child" state="completed">done</shell>',
+              description: "sleep 90",
+              metadata: { source: "shell", shellID: "sh_child", state: "completed" },
+            },
+            delivery: "steer",
+          },
+        }),
+        execStart(CHILD),
+        ev("session.inbox.delivered", { sessionID: CHILD, inboxID: "msg_shell_report" }),
+        textEnded("msg_woken", "Woken", CHILD),
+      ]);
+      yield* thread.startTurn("hi");
+      const woken = yield* harness.awaitEventOf(
+        "turn_item.updated",
+        (e) => e.turnItem.type === "assistant_message" && e.turnItem.text === "Woken",
+      );
+      const events = harness.events();
+      const pending = events
+        .slice(0, events.indexOf(woken))
+        .flatMap((e) =>
+          e.type === "provider_thread.updated" && e.providerThread.id === childPtId
+            ? [e.pendingBackgroundWork]
+            : [],
+        );
+      assert.include(pending, true);
+      assert.notInclude(pending.slice(pending.indexOf(true)), false);
+    }),
+  );
+
+  it.effect("stops waiting for a shell's report that never comes", () =>
+    Effect.gen(function* () {
+      const { harness, thread } = yield* openResumed([
+        ...launchedAndRunning,
+        execOk(),
+        ...toolOk(
+          "call-shell",
+          "shell",
+          { command: "sleep 90", background: true },
+          [{ type: "text", text: "Launched" }],
+          { shellID: "sh_child" },
+          false,
+          CHILD,
+        ),
+        ...shellOut("", 0),
+        execOk(CHILD),
+        ev("shell.exited", { id: "sh_child", exit: 0, status: "exited" }),
+        ...shellOut("", 0),
+      ]);
+      yield* thread.startTurn("hi");
+      const exited = yield* harness.awaitEventOf(
+        "turn_item.updated",
+        (e) => e.turnItem.type === "command_execution" && e.turnItem.status === "completed",
+      );
+      const afterExit = (pending: boolean) =>
+        harness.awaitEventOf(
+          "provider_thread.updated",
+          (e) =>
+            e.providerThread.id === exited.turnItem.providerThreadId &&
+            e.providerThread.pendingBackgroundTasks?.length === 0 &&
+            e.pendingBackgroundWork === pending &&
+            harness.events().indexOf(e) > harness.events().indexOf(exited),
+        );
+      yield* afterExit(true);
+      yield* TestClock.adjust("10 seconds");
+      yield* afterExit(false);
+    }),
   );
 
   it.effect("a subagent started after the turn ended has a thread the run takes in", () =>
@@ -2836,6 +2950,102 @@ it.layer(testLayer)("OpenCode2 adapter", (it) => {
       assert.deepEqual(thread.currentProviderThread().pendingBackgroundTasks, [
         { taskId: "sh_1", kind: "command", description: "sleep 90", awaited: true },
       ]);
+    }),
+  );
+
+  it.effect("settles a command that ends while a steer moves it to the background", () =>
+    Effect.gen(function* () {
+      const cases = [
+        { label: "exit, report, launch", exitAt: "before-report", report: {} },
+        { label: "report with its exit, launch", exitAt: "never", report: { exit: 7 } },
+        { label: "report, exit, launch", exitAt: "after-report", report: {} },
+        { label: "report, launch, exit in the turn", exitAt: "after-launch", report: {} },
+        { label: "report, launch, exit after the turn", exitAt: "after-turn", report: {} },
+      ];
+      for (const { label, exitAt, report } of cases) {
+        const gate = makeProviderReplayGate(["late-exit"]);
+        const shell = toolOk(
+          "call-shell",
+          "shell",
+          { command: "touch a" },
+          [{ type: "text", text: "Moved to the background" }],
+          { shellID: "sh_1", status: "running" },
+        );
+        const exited = (at: string) =>
+          exitAt === at
+            ? [
+                ev(
+                  "shell.exited",
+                  { id: "sh_1", exit: 7, status: "exited" },
+                  at === "after-turn" ? "late-exit" : undefined,
+                ),
+              ]
+            : [];
+        const { harness, thread } = yield* openResumed(
+          [
+            ...promptSeq(),
+            execStart(),
+            ...steerSeq(STEER_ID, "follow up"),
+            ...shell.slice(0, 2),
+            ev("shell.created", {
+              info: {
+                id: "sh_1",
+                status: "running",
+                command: "touch a",
+                cwd: WORK,
+                shell: "/bin/zsh",
+                file: "/tmp/sh_1.out",
+                metadata: { sessionID: SESSION, callID: "call-shell" },
+                time: { started: 1 },
+              },
+            }),
+            ev("session.tool.progress", {
+              ...toolOf(SESSION, "call-shell"),
+              metadata: { shellID: "sh_1" },
+            }),
+            ...req("session.background", { sessionID: SESSION }),
+            ...exited("before-report"),
+            ev("session.inbox.enqueued", {
+              inboxID: "msg_shell_report",
+              sessionID: SESSION,
+              item: {
+                type: "synthetic",
+                payload: {
+                  text: "Exit code: 7",
+                  description: "touch a",
+                  metadata: { source: "shell", shellID: "sh_1", state: "completed", ...report },
+                },
+                delivery: "steer",
+              },
+            }),
+            ...exited("after-report"),
+            ...shell.slice(2),
+            ...shellOut("", 0),
+            ...exited("after-launch"),
+            delivered(STEER_ID),
+            delivered("msg_shell_report"),
+            execOk(),
+            ...exited("after-turn"),
+          ],
+          { replayGate: gate },
+        );
+        const turn = yield* thread.startTurn("hi");
+        yield* turn.steer("follow up");
+        assert.equal((yield* turn.awaitTerminal()).status, "completed", label);
+        assert.deepEqual(thread.currentProviderThread().pendingBackgroundTasks ?? [], [], label);
+        gate.release("late-exit");
+        const failed = yield* harness.awaitEventOf(
+          "turn_item.updated",
+          ({ turnItem }) => turnItem.type === "command_execution" && turnItem.status === "failed",
+        );
+        assert.equal(
+          failed.turnItem.type === "command_execution" ? failed.turnItem.exitCode : undefined,
+          7,
+          label,
+        );
+        // Only a finished run stops listening; a live one must see the correction in order.
+        assert.equal(failed.sessionScoped === true, exitAt === "after-turn", label);
+      }
     }),
   );
 
