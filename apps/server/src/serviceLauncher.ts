@@ -18,6 +18,7 @@ import {
   resolveActiveRuntimeOverride,
   runtimeOverrideEnv,
 } from "@t3tools/shared/runtimeOverride";
+import { fileSystemBlockSize } from "./fileSystemBlockSize.ts";
 import { isNoCopyOnWrite, markNoCopyOnWrite, onBtrfs, setNoCopyOnWrite } from "./noCopyOnWrite.ts";
 
 import type {
@@ -637,7 +638,7 @@ export interface BackupSpaceProbe {
 const filesystemBackupSpaceProbe: BackupSpaceProbe = {
   readFreeBytes: async (directory) => {
     const stats = await NodeFSP.statfs(directory);
-    return stats.bavail * stats.bsize;
+    return stats.bavail * fileSystemBlockSize(stats);
   },
   canClone: backupCanClone,
   cloneBlocksReads,
