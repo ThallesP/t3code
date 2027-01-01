@@ -63,6 +63,8 @@ interface UpdateEverythingDialogProps {
   readonly busy?: boolean;
   /** Machines are still looking for provider updates, so more rows can appear. */
   readonly checking?: boolean;
+  /** The last check for updates failed, so an empty list does not mean up to date. */
+  readonly checkFailed?: boolean;
   /** What the update does to the user's mods. */
   readonly mods?: ReactNode;
   /** The update waits for the user's mods to be ready for it; this starts it anyway. */
@@ -119,6 +121,7 @@ function UpdateEverythingDialogContent({
   disabledReason = null,
   busy = false,
   checking = false,
+  checkFailed = false,
   mods = null,
   onUpdateNow = null,
   onCancelUpdate = null,
@@ -146,7 +149,9 @@ function UpdateEverythingDialogContent({
                 ? gt`Checking for updates…`
                 : skipped.length > 0
                   ? gt`Nothing to update`
-                  : gt`Up to date`
+                  : checkFailed
+                    ? gt`Could not check for updates`
+                    : gt`Up to date`
               : gt`${plural(
                   { count: updating.length },
                   {
